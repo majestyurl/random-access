@@ -32,7 +32,7 @@ Try these in a pick link. Each should show the plain message “Use a full http:
 
 `https://example.com:443/x` and `http://example.com:80/x` are ordinary links and should save. The hostname shown is the real destination.
 
-Also leave the name, the why-it-matters note, a title, or a personal note blank. Each should explain what is missing and should not save.
+Also leave the name, the why-it-matters note, a title, or a personal note blank. Each should explain what is missing and should not save. A blank title keeps Title and Kind on one row. The message sits underneath that row.
 
 ### Keyboard and small screens
 

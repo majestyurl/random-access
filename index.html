@@ -775,7 +775,8 @@ function clearError(){
 }
 function problem(field,message){
   $('#error').textContent=message;
-  field.closest('label').after($('#error'));
+  const label=field.closest('label');
+  (label.closest('.pair') || label).after($('#error'));
   field.setAttribute('aria-invalid','true');
   field.setAttribute('aria-describedby','error');
   field.focus();
