@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Random Access</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.4 "Trebuchet MS","Segoe UI",sans-serif;color:#123553}
+body{margin:0;display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 26% 40%,#fff8,transparent 48%),linear-gradient(#085fcd,#18b7ff 37%,#cbffff 68%,#1be7f4 68%,#008cc6 84%,#034ca3)}
+header,footer,.bar,.foot,button{display:flex;align-items:center;justify-content:center}
+header{justify-content:space-between;background:linear-gradient(#ffffffed,#eafaffb8 48%,#beeaffba 52%,#e9ffffcf);box-shadow:0 1px 4px #00356177;border-bottom:1px solid white;padding:6px 2%;font-size:14px}
+header b,time,.bar span{display:flex;align-items:center;gap:9px}
+main{flex:auto;display:grid;place-items:center;padding:24px 12px}
+.glass{background:linear-gradient(125deg,#fffd,#d6f0ff70 48%,#d0faffb0 66%,#fffa);border:1px solid #fff;box-shadow:0 0 0 1px #18468366,0 16px 50px #00397655,0 5px 10px #00275944,inset 0 2px 4px white,inset 0 -3px 5px #479ec488;backdrop-filter:blur(14px);border-radius:23px;padding:0 10px 10px}
+#win{width:min(100%,840px);min-width:0}
+#win.home{max-width:610px}
+.bar{height:43px;position:relative;font-size:14px;text-shadow:0 1px white}
+.lights{position:absolute;left:7px;display:flex;gap:7px}
+i{display:block;width:15px;height:15px;border-radius:50%;background:radial-gradient(ellipse 60% 40% at 50% 23%,white,transparent 80%),radial-gradient(circle at 50% 90%,#fff9,transparent 56%),var(--c,#ff413a);box-shadow:inset 0 0 0 1px #0003,inset 0 -2px 4px #0004,0 1px white}
+i+i{--c:#ffc100}i+i+i,time i{--c:#70e52a}
+time i{width:11px;height:11px}
+.panel{background:linear-gradient(#ffffffcf,#edfaffef);box-shadow:0 -1px 3px #123d6f8a,0 1px white,inset 0 1px white;border-radius:14px;overflow:hidden}
+#intro{text-align:center;padding:24px 15px 32px}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,6vw,54px);letter-spacing:-.06em;color:#084983;text-shadow:0 2px white}
+#intro p{margin:2px auto 23px;color:#345975;max-width:340px;font-size:18px}
+button,a{cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{background:none;border:0;gap:10px}
+.gel{margin:auto;border-radius:99px;min-height:48px;padding:0 25px;border:1px solid #0069a1;background:linear-gradient(#f0ffff,#91f5ff 13%,#44dfff 48%,#06b9f2 50%,#73faff);font-weight:bold;color:#002f54;text-shadow:0 1px #fffa;box-shadow:inset 0 2px 2px white,inset 0 -3px 6px #0071b783,0 2px 2px #fffc,0 4px 9px #12426744}
+button:hover{filter:brightness(1.06)}button:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid #8424c6;outline-offset:2px}
+[hidden]{display:none!important}
+footer{padding:4px 24px 15px;justify-content:space-between;gap:10px}
+footer p{max-width:510px;font-size:13px;color:white;text-shadow:0 1px 3px #00305d,0 1px 6px #00305d}
+#server{flex-direction:column;gap:2px;color:white;text-shadow:0 1px 2px #002051,0 1px 6px #002051;font-size:14px;font-weight:bold;border-radius:10px}
+#server:hover{background:#ccffff47}
+dialog.glass{width:min(390px,94vw);color:inherit;background-color:#bae2f3}
+dialog::backdrop{background:#06286080}
+dialog .panel{padding:20px}
+dl div{display:flex;justify-content:space-between;border-bottom:1px solid #c4deeb;padding:9px 0}dd{font-weight:bold}
+dialog p{margin:10px 0;font-size:15px}
+#close{margin:14px auto 0;text-decoration:underline;min-height:44px}
+.foot{padding:0 8px 28px}
+#intro{padding-bottom:0}
+#server svg{filter:drop-shadow(0 3px 3px #00377588)}
+@media(prefers-reduced-motion:no-preference){
+.blink{animation:activity 2s steps(1) infinite}
+@keyframes activity{0%,27%,46%,81%{opacity:1}23%,41%,68%{opacity:.2}}
+}
+</style>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<header><b><svg width="30" height="26" viewBox="0 0 44 36" aria-hidden="true"><defs><radialGradient id="orb" cx=".4" cy=".25" r=".8"><stop stop-color="white"/><stop offset=".35" stop-color="#0ce4ff"/><stop offset=".8" stop-color="#0076d7"/><stop offset="1" stop-color="#023e9f"/></radialGradient></defs><circle cx="22" cy="18" r="16" fill="url(#orb)"/><path d="M7 16C-22 50 65 -3 34 9" stroke="#468702" stroke-width="5" fill="none"/><path d="M7 15C-22 49 65 -4 34 8" stroke="#c2ff34" stroke-width="3" fill="none"/></svg>Random Access</b><time><i></i><span></span></time></header>
+<main>
+<section class="glass home" id="win">
+<div class="bar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><span>Shared computer</span></div>
+<div class="panel">
+<div id="intro">
+<div id="art"></div>
+<h1>Random Access</h1>
+<p>Explore the internet through the things strangers love.</p>
+</div>
+<div id="folder" hidden></div>
+<div class="foot"><button type="button" class="gel" id="shuffle">
+<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h2q3 0 8 7t8 7h2m-4-4 4 4-4 4M2 19h2q2 0 5-4m6-6q3-4 5-4h2m-4-4 4 4-4 4"/></svg>
+<span>Open a random folder</span></button></div>
+</div></section>
+</main>
+<footer>
+<p>This is the internet as other people experience it. Some of it is beautiful, some of it is strange, and some of it you probably won't like. Explore at your own discretion.</p>
+<button id="server" aria-haspopup="dialog">
+<svg width="66" height="56" viewBox="0 0 66 56" aria-hidden="true">
+<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#bed9e5"/><stop offset="1" stop-color="#739cb6"/></linearGradient>
+<g id="rack"><path d="M4 15L14 4H54L62 15V27H4Z" fill="url(#metal)" stroke="#355679" stroke-linejoin="round" stroke-width="2"/><rect x="4" y="14" width="58" height="13" rx="4" fill="url(#metal)" stroke="#436586"/><rect x="10" y="18" width="28" height="5" rx="2" fill="#153c58"/><circle cx="46" cy="20" r="2.6" fill="#0b779a"/><circle cx="54" cy="20" r="3.2" fill="#224457"/><circle class="blink" cx="54" cy="20" r="2.4" fill="#a6ff13"/></g></defs>
+<use href="#rack" y="25"/><use href="#rack" y="13"/><use href="#rack" y="1"/></svg>
+Server</button>
+</footer>
+<dialog class="glass" aria-labelledby="serverTitle">
+<div class="bar">Shared computer</div>
+<div class="panel">
+<h2 id="serverTitle">Server room</h2>
+<p>Illustrative figures for this month</p>
+<dl><div><dt>Monthly costs</dt><dd>$28.00</dd></div><div><dt>Community contributions</dt><dd>$19.50</dd></div><div><dt>Uptime</dt><dd>99.96%</dd></div></dl>
+<p>Contributions are always optional.</p>
+<button id="support" class="gel">Keep the lights on</button>
+<p id="message" role="status"></p>
+<button id="close" autofocus>Close</button>
+</div></dialog>
+<script>
+const $ = s => document.querySelector(s);
+function clock(){
+  $('time span').textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+}
+clock();
+setInterval(clock, 10000);
+const room = $('dialog');
+$('#server').onclick = () => {
+  $('#message').textContent = '';
+  room.showModal();
+};
+$('#support').onclick = () => {
+  $('#message').textContent = 'Payments are off in this prototype. No money was taken.';
+};
+$('#close').onclick = () => room.close();
+function drawIndex(count, current, random = Math.random){
+  const pick = Math.floor(random() * (current < 0 ? count : count - 1));
+  return current < 0 || pick < current ? pick : pick + 1;
+}
+const samples=['Mira','Kit','Sol','Remy','Dot'];
+let current=-1;
+$('#shuffle').onclick=()=>{
+  current=drawIndex(samples.length,current);
+  $('#intro h1').textContent=samples[current]+'’s folder';
+  $('#shuffle span').textContent='Open another folder';
+};
+</script></body></html>
