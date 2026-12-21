@@ -633,8 +633,8 @@ const prints={
   planet:'<g transform="rotate(-30 70 70)"><circle cx="70" cy="70" r="42" fill="#ffad87"/><path stroke="#fffac8" stroke-width="7" fill="none" d="M30 62C-66 95 209 95 110 62"/><path d="M36 48h68M30 57h67M43 95h56" stroke="#eb7e87" stroke-width="6"/></g><circle cx="107" cy="115" r="9" fill="#91f9ff"/>',
   leaf:'<g transform="rotate(-14 70 70)"><path fill="#ffffe3" d="M26 16h88v108H26Z"/><text x="32" y="84" font-size="74" fill="#153f3d" font-family="Georgia">Aa</text><path stroke="#fb6655" stroke-width="4" d="M34 95h70M34 104h43"/><circle cx="93" cy="106" r="11" fill="#ffc938"/></g>'
 };
-function picture(person){
-  return '<svg aria-hidden="true" viewBox="0 0 140 140"><defs><linearGradient id="skyline" x2=".25" y2="1"><stop stop-color="'+person.ink+'"/><stop offset="1" stop-color="'+person.tint+'"/></linearGradient></defs><rect width="140" height="140" fill="url(#skyline)"/><path stroke="#fff" stroke-width="2" d="M27 19h8m-4 -4v8m75 0h8m-4 -4v8M8 82h8m-4 -4v8m39-42h6m-3-3v6M120 96h8m-4-4v8"/>'+prints[person.picture]+'</svg>';
+function picture(person, gradientId){
+  return '<svg aria-hidden="true" viewBox="0 0 140 140"><defs><linearGradient id="'+gradientId+'" x2=".25" y2="1"><stop stop-color="'+person.ink+'"/><stop offset="1" stop-color="'+person.tint+'"/></linearGradient></defs><rect width="140" height="140" fill="url(#'+gradientId+')"/><path stroke="#fff" stroke-width="2" d="M27 19h8m-4 -4v8m75 0h8m-4 -4v8M8 82h8m-4 -4v8m39-42h6m-3-3v6M120 96h8m-4-4v8"/>'+prints[person.picture]+'</svg>';
 }
 const icons={
   disc:'<circle cx="24" cy="24" r="21" fill="url(#holo)" stroke="#607aaa"/><path d="M24 24L12 8L23 4M24 24L37 39L25 44" fill="#fff"/><circle cx="24" cy="24" r="6" fill="#41758e" stroke="#fff" stroke-width="3"/>',
@@ -664,10 +664,16 @@ const kinds=Array.from($('#pick').content.querySelector('select').options,o=>o.v
 function webLink(value){
   if(typeof value!=='string' || value.length>4096 ||
      !/^https?:\/\/[^/?#]+/i.test(value) || /[\s\\"<>\x00-\x1f\x7f]/.test(value) ||
-     /[@%]|:$/.test(value.split(/[/?#]/)[2]) || /%(?![a-f\d]{2})/i.test(value)) return null;
+     /[@%]/.test(value.split(/[/?#]/)[2]) || /%(?![a-f\d]{2})/i.test(value)) return null;
   try {
     const url=new URL(value);
     const host=url.hostname.replace(/\.$/,'');
+    const auth=value.split(/[/?#]/)[2];
+    const colon=auth.lastIndexOf(':');
+    const rawPort=colon<0?'':auth.slice(colon+1);
+    // A trailing colon is an empty port. The URL parser quietly drops it.
+    if(colon>=0 && !/^[1-9]\d{0,4}$/.test(rawPort)) return null;
+    if(Number(rawPort)>65535 || String(url.port)!==rawPort) return null;
     if(url.username || url.password || host.length>253 || !host.includes('.') ||
        !host.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return null;
     return url.href.length<=4096 ? url : null;
@@ -705,7 +711,7 @@ shelf.onchange=()=>{
 function paintLook(){
   const style=looks.get($('#look').value);
   $('.profile').style.setProperty('--tint',style.tint);
-  $('.profile figure').innerHTML=picture(style).replaceAll('skyline','previewSkyline')+'<figcaption>'+style.caption+'</figcaption>';
+  $('.profile figure').innerHTML=picture(style,'g-preview')+'<figcaption>'+style.caption+'</figcaption>';
 }
 for(const look of looks.keys()) $('#look').add(new Option(look,look));
 $('#look').onchange=paintLook;
@@ -822,7 +828,7 @@ function showFolder(index){
   folder.hidden=false;
   folder.style.setProperty('--ink',p.ink);
   folder.style.setProperty('--tint',p.tint);
-  folder.innerHTML='<div id="owner"><figure>'+picture(p)+'<figcaption>'+p.caption+'</figcaption></figure>'+
+  folder.innerHTML='<div id="owner"><figure>'+picture(p,'g-live')+'<figcaption>'+p.caption+'</figcaption></figure>'+
     '<div><h2 id="name" tabindex="-1" dir="auto"></h2><b></b><p dir="auto"></p></div></div>'+
     '<div id="items"></div>';
   $('#name').textContent=p.name+'’s folder';
