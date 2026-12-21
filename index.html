@@ -671,9 +671,11 @@ function webLink(value){
     const auth=value.split(/[/?#]/)[2];
     const colon=auth.lastIndexOf(':');
     const rawPort=colon<0?'':auth.slice(colon+1);
-    // A trailing colon is an empty port. The URL parser quietly drops it.
+    // A trailing colon is an empty port. The URL parser quietly drops it, and it also hides 80 and 443.
     if(colon>=0 && !/^[1-9]\d{0,4}$/.test(rawPort)) return null;
-    if(Number(rawPort)>65535 || String(url.port)!==rawPort) return null;
+    const implied=url.protocol==='https:'?'443':'80';
+    const seen=url.port || (rawPort===implied?implied:'');
+    if(Number(rawPort)>65535 || seen!==rawPort) return null;
     if(url.username || url.password || host.length>253 || !host.includes('.') ||
        !host.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return null;
     return url.href.length<=4096 ? url : null;
