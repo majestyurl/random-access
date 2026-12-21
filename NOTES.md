@@ -1,0 +1,8 @@
+# Decisions for the prototype
+
+- One file opens on a shared desktop. The illustrated folder and the shuffle button lead to the same draw. Window lights are decoration. The corner server is a real button. The clock uses the viewer’s time.
+- Five fictional people, four links each. A night porter listens for breakfast traffic elsewhere. A cook classifies bread tags. A bus driver and a nephew measure distances. A pixel artist collects early web design. A printer exchanges letters with a sister. Names, anecdotes and little prints are invented for this prototype.
+- All destinations are handpicked HTTPS links. The host shown comes from the actual URL. Some links lead to catalogs or stores, including the film and the indie game. Other sites have their own access rules, prices and privacy policies. Availability can change.
+- The first draw has five equal slots. Every later draw has four. Skip the current index and allow earlier folders to reappear after one other person. No popularity signals or weights.
+- Native links open separately with no opener or referrer. Nothing loads from a destination until the visitor follows a link. No embeds, user input, analytics, persistent state, payment integration or submissions. Only the bundled sample data belongs in this renderer. A public version accepting untrusted content would need separate validation, moderation and reporting.
+- Original in-page SVG, canvas and CSS. The background is static between resizes. Reduced motion disables the LEDs’ blink and folder transitions. Profiles stack above the picks on narrow displays. The bottom corner server follows the document so it never covers a link.
