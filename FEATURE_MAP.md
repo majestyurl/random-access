@@ -1,12 +1,12 @@
 # Random Access · review guide
 
-Download **index.html** from the prototype branch and open it in a modern browser with JavaScript enabled. GitHub’s file view shows source. No dependencies or build. For a browser that requires localhost, serve a directory containing just that file with `python3 -m http.server 8786 --bind 127.0.0.1` and visit `http://127.0.0.1:8786/`.
+Download **index.html** from this branch and open it in a modern browser with JavaScript enabled. GitHub’s file view shows source. No dependencies or build. For a browser that requires localhost, serve a directory containing just that file with `python3 -m http.server 8786 --bind 127.0.0.1` and visit `http://127.0.0.1:8786/`.
 
 ## File map
 
-- SPEC.md and BUILDER-BRIEF.md hold the original requirements. BRIEF.md summarizes the slice. NOTES.md records design choices and boundaries.
-- index.html includes the desktop, styles, inline artwork, dialog and logic. Search for `landscape` for the wallpaper, `people` for profiles and picks, `prints` and `fileIcon` for personalization, `showFolder` for link rendering, `drawIndex` for selection and `room.showModal` for server controls.
-- Each owner has a name, job, bio, ink and tint colors, picture key, caption and picks. Each pick has a title, kind, URL and note. Only the current index and the rendered page change during exploration.
+- SPEC.md and BUILDER-BRIEF.md hold the original requirements. BRIEF.md summarizes the first slice. They are unchanged on this branch. NOTES.md records design choices and boundaries. DATA_SCHEMA.md describes the browser-only folder record.
+- index.html includes the desktop, styles, inline artwork, dialog, folder editor and logic. Search for `landscape` for the wallpaper, `people` for profiles and picks, `prints` and `fileIcon` for personalization, `showFolder` for link rendering, `drawIndex` for selection, `room.showModal` for server controls, and `editor.onsubmit` for saving a folder.
+- Each owner has a name, job, bio, ink and tint colors, picture key, caption and picks. Each pick has a title, kind, URL and note. A saved folder uses the same shape, with its look chosen from the five free sample looks. Only the current index, the rendered page and `localStorage` key `random-access.folders.v1` change.
 
 ## Repeatable checks and observed results
 
@@ -16,9 +16,11 @@ Download **index.html** from the prototype branch and open it in a modern browse
 4. Click Server. Check the illustrative $28.00 cost, $19.50 contributed and 99.96% uptime. Shift+Tab from Close and press Enter on Keep the lights on. It explains payments are off. Escape restored focus to Server and kept Sol. Close also preserved Kit on a narrow screen. No payment or background requests.
 5. Check at 1440×900, 390×844 and 320×568. Desktop showed the profile beside the links. Narrow layouts stacked them without horizontal overflow. At 320 all five folders had visible controls at least 48 px high. The funding dialog fit after its explanation appeared. With reduced motion the animation count was zero. Tests used a desktop browser with viewport emulation and loopback HTTP. Physical touch, screen readers, file-scheme launch and other browser engines were not exercised.
 
+Checks 1–5 are the prototype results already on 1052ddf. This branch did not repeat them in a browser.
+
 ### Deterministic browser check
 
-Run in the page console after opening the desktop. This cycles through all owners without following any links. It samples a uniform grid of inputs, not a random run. Expected and observed results were 1,000 per initial owner, then zero self picks and 1,250 per other owner for each row. Twenty distinct links, no assertion failures.
+Run in the page console after opening the desktop. This cycles through all owners without following any links. It samples a uniform grid of inputs, not a random run. On the five sample owners, expected and previously observed results were 1,000 per initial owner, then zero self picks and 1,250 per other owner for each row.
 
 ```js
 {
@@ -44,3 +46,14 @@ Run in the page console after opening the desktop. This cycles through all owner
   console.assert(urls.size===20);
 }
 ```
+
+## Make a folder
+
+Saved folders join `people` and use the same `drawIndex`. A JavaScriptCore run of that function on 21 Dec 2026:
+
+- Five owners, 5,000-step grid: desk 1,000 each. Each current owner: 0 self and 1,250 for every other owner.
+- Six owners (five samples plus one saved folder): self stays 0. Each of the other five gets 1,000. The desk split is 834, 833, 833, 834, 833, 833 because 5,000 does not divide by 6. The odds stay equal; the one-count wobble is the grid, not a favored owner.
+
+The page was served from this build at http://127.0.0.1:8797/ on 21 Dec 2026 (eight successful document loads). This continuation did not repeat keyboard creation, reload, invalid-link messages, 320px targets, reduced motion or landscape viewports in a browser. Content-Security-Policy in the file is `default-src 'none'`. User text is assigned with `textContent`. Payments stay off. There is no account, upload, message or network call before a link is followed.
+
+Not in this slice: public submissions, link screening, moderation, hosting and real payments.
