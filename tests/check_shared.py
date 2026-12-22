@@ -18,7 +18,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 PORT = "8807"
 BASE = f"http://127.0.0.1:{PORT}"
-TOKEN = "local-test-token"
+TOKEN = os.urandom(24).hex()
 EVIDENCE = ROOT / "tests" / "evidence"
 
 
@@ -39,8 +39,9 @@ def request(method, path, body=None, headers=None, content_type="application/jso
 def start(data):
     env = os.environ.copy()
     env.update({"RA_DATA": str(data), "RA_PORT": PORT, "RA_HOST": "127.0.0.1", "RA_MODERATOR_TOKEN": TOKEN})
+    script = "tests/function_worker.py" if "--function" in sys.argv else "server.py"
     proc = subprocess.Popen(
-        [sys.executable, str(ROOT / "server.py")],
+        [sys.executable, str(ROOT / script)],
         cwd=ROOT,
         env=env,
         stdout=subprocess.DEVNULL,
@@ -52,6 +53,7 @@ def start(data):
             return proc
         except Exception:
             time.sleep(0.05)
+    stop(proc)
     raise SystemExit(proc.stderr.read().decode())
 
 

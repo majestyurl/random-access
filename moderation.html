@@ -30,7 +30,7 @@ async function hide(report, pickIndex){
   const done = await fetch('/api/moderation/folders/' + report.folder_id + '/hide', {
     method:'POST',
     headers:{'Content-Type':'application/json', 'X-Moderator-Token': $('#key').value},
-    body: JSON.stringify(pickIndex === null ? {} : {pickIndex})
+    body: JSON.stringify(pickIndex === null ? {} : {pickIndex, reportId:report.id})
   });
   const body = await done.json().catch(() => ({}));
   if(!done.ok){

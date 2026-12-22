@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/shelf.py": { "includeFiles": "{server.py,seed.json,index.html,moderation.html}" }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api/shelf" }
+  ]
+}

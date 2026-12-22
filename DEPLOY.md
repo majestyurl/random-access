@@ -1,14 +1,17 @@
-# Putting the shelf on a host
+# Launching Random Access on Vercel
 
-This is not live. Do not publish it from this file.
+Only the launch owner should do this after approval. Importing a repository can publish a production URL. Keep GitHub private. Use Hobby only if eligible, and stop if any step requires payment or a paid plan.
 
-The site is one Python process and a sqlite file in `data/`. Any host that can run `python3 server.py` and keep that folder across restarts can serve it. A host that wipes the disk will forget every folder.
+## Dashboard
 
-Before a public address:
+1. In the [Vercel Marketplace](https://vercel.com/marketplace/neon) choose Neon, Install, the hosting team, then the Vercel-managed integration and Free plan. Create a dedicated Postgres database in the function region or nearby. Skip connecting a project until import. Postgres keeps writes across worker shutdowns and redeploys and supports transactional locks for reports and moderation. See [Neon’s integration guide](https://neon.com/docs/guides/vercel-native-integration).
+2. In Vercel, choose Add New → Project → Import Git Repository. Grant access only to the private random-access repo. Use the approved main revision, repository root, Other preset, default build and install commands. Leave the output setting to vercel.json. Only public/ is static. Every application route goes to the [Python function](https://vercel.com/docs/functions/runtimes/python/api-directory) in api/shelf.py.
+3. Under Environment Variables add RA_MODERATOR_TOKEN for Production only. Generate at least 32 random bytes as URL-safe text in a password manager, save there and paste privately. Mark sensitive where available. No client prefix. Do not use the local key. Rotate through Settings → Environment Variables and redeploy.
+4. Choose Deploy to create the project. Until storage is connected the function deliberately fails closed. In Storage → the Neon database → Connect to Project, select the project and Production only. Leave the prefix blank and preview branching off. Confirm DATABASE_URL (pooled) appears under Settings → Environment Variables. These are the only two names the app reads in production. Keep preview and development off production data.
+5. In Deployments choose the approved main build → … → Redeploy → Production. No CLI, SQL setup, separate server, analytics or custom domain. Cold start initializes tables and seeds an empty shelf under a transaction lock. Local data is never imported. Keep the database connected for subsequent builds.
 
-1. Set `RA_MODERATOR_TOKEN` in the host’s private environment. Do not put it in the page, the repo, or a chat.
-2. Set `RA_HOST` to `0.0.0.0` only on that host, and `RA_PORT` to the port it assigns.
-3. Keep `data/` private. It holds the folders and, if you did not set a token, the local moderator key.
-4. The page allows network calls only back to itself (`connect-src 'self'`). Do not add analytics, embeds, or a third-party script.
+## Before sharing the address
 
-A custom web name is optional and is a yearly fee. This runbook does not sign up for a host and does not spend money. poteto chooses the host with maj.
+Verify HTTPS / and /moderation, five samples on a fresh database, 401 from /api/moderation/reports without a token and 404 from /server.py, /seed.json and /data/moderator-token. Create a test folder, check another browser, edit as owner, report one pick, redeploy the same revision and confirm the folder, owner access and private report survive. Hide that pick then remove the folder and check both browsers after focus or shuffle. Test the 31st write refusal and independent network access. Verify [Vercel’s client IP header](https://vercel.com/docs/headers/request-headers) without another proxy. Missing IP shares one fallback bucket.
+
+Watch free usage and function response sizes. The full shelf and inbox each travel in one response. Add pagination before approaching platform limits. If checks fail, hold launch and restrict access. Roll back only to a compatible production build using the same database. Redeploying code does not undo data changes.
