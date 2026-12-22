@@ -275,7 +275,7 @@ legend{font-size:14px;color:#134d73;background:#def3ff;border-radius:16px;paddin
     </section>
     <section class="collection">
       <h3>Your picks</h3>
-      <p>Add at least three. All fields are required.</p>
+      <p id="pickHint"></p>
       <div id="rows"></div>
       <button type="button" id="add" class="pearl">＋ Add a pick</button>
     </section>
@@ -801,7 +801,13 @@ function addPick(){
   renumber();
   return row;
 }
+function minimumPicks(){
+  return editingId ? 1 : 3;
+}
 function resetEditor(){
+  $('#pickHint').textContent=minimumPicks()===1
+    ? 'Keep one to twelve picks. All fields are required.'
+    : 'Add three to twelve picks. All fields are required.';
   editor.reset();
   rows.replaceChildren();
   for(let i=0;i<3;i++) addPick();
@@ -867,9 +873,11 @@ editor.onsubmit=async event=>{
   const name=$('#handle').value.trim(), bio=$('#why').value.trim();
   if(!name) return problem($('#handle'),'Enter a name or handle.');
   if(!bio) return problem($('#why'),'Tell us why this folder matters to you.');
-  if(rows.children.length<3){
-    $('#error').textContent='Add at least three picks before saving.';
-    $('#add').focus();
+  if(rows.children.length<minimumPicks() || rows.children.length>12){
+    $('#error').textContent=minimumPicks()===1
+      ? 'Keep one to twelve picks before saving.'
+      : 'Add three to twelve picks before saving.';
+    (rows.children.length>12 ? rows.lastElementChild.querySelector('button') : $('#add')).focus();
     $('#error').scrollIntoView({block:'center'});
     return;
   }

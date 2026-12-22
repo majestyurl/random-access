@@ -1,3 +1,4 @@
+API accepts two and one after hides, keeps report targets, rejects short creation, hidden URLs, zero and thirteen
 five sample folders, no creator key in the list
 empty, script link, blocklist, empty port and port 65536 refused
 oversized note refused
@@ -13,6 +14,7 @@ blank name, script link, blocklist and empty port stay on the form
 folder made in one browser showed up in a second, with text escaped
 six folders, equal odds, no self-repeat
 an open tab dropped a hidden pick when the window focused
+browser rejects two on create and saves a bio with two after moderation
 an open tab dropped a hidden folder on focus, without a reload
 320, 360 and 390px keep 44px targets, including the report row and Cancel
 a folder saved with the keyboard showed up in the other browser

@@ -65,10 +65,50 @@ def stop(proc):
         proc.kill()
 
 
+def check_short_edits():
+    # Independent network budget so this scenario never consumes the browser suite's quota.
+    with tempfile.TemporaryDirectory() as data:
+        proc = start(data)
+        try:
+            picks = [dict(title=str(i), kind="Website", url=f"https://example.org/{i}", note="why")
+                     for i in range(3)]
+            draft = dict(name="Owner", bio="Before", look="Mint", picks=picks)
+            short = dict(draft, bio="After", picks=picks[1:])
+            assert request("POST", "/api/folders", short)[0] == 400
+            status, saved = request("POST", "/api/folders", draft)
+            assert status == 201
+            fid = saved["folder"]["id"]
+            path = "/api/folders/" + fid
+            owner = {"X-Creator-Key": saved["creatorKey"]}
+            mod = {"X-Moderator-Token": TOKEN}
+            hide = f"/api/moderation/folders/{fid}/hide"
+            for i in (0, 2):
+                report = dict(folderId=fid, pickIndex=i, reason="other", url=picks[i]["url"])
+                assert request("POST", "/api/reports", report)[0] == 201
+            assert request("POST", hide, {"pickIndex": 0}, mod)[0] == 200
+            status, result = request("PATCH", path, short, owner)
+            assert status == 200, (status, result)
+            assert result["folder"]["bio"] == "After" and len(result["folder"]["picks"]) == 2
+            assert request("PATCH", path, draft, owner)[0] == 409
+            status, inbox = request("GET", "/api/moderation/reports", headers=mod)
+            assert status == 200 and [r["pick_index"] for r in inbox["reports"]] == [1]
+            assert request("POST", hide, {"pickIndex": 1}, mod)[0] == 200
+            one = dict(short, picks=picks[1:2])
+            assert request("PATCH", path, one, owner)[0] == 200
+            assert request("PATCH", path, short, owner)[0] == 409
+            assert request("PATCH", path, dict(one, picks=[]), owner)[0] == 400
+            assert request("PATCH", path, dict(one, picks=picks[1:2]*13), owner)[0] == 400
+            visible = next(f for f in request("GET", "/api/folders")[1]["folders"] if f["id"] == fid)
+            assert [item["url"] for item in visible["picks"]] == [picks[1]["url"]]
+        finally:
+            stop(proc)
+
+
 def main():
+    check_short_edits()
     data = Path(tempfile.mkdtemp(prefix="ra-shelf-"))
     proc = start(data)
-    notes = []
+    notes = ["API accepts two and one after hides, keeps report targets, rejects short creation, hidden URLs, zero and thirteen"]
     try:
         status, payload = request("GET", "/api/folders")
         assert status == 200 and len(payload["folders"]) == 5, payload
@@ -218,6 +258,10 @@ def main():
             page_a.locator("#handle").fill("Ada")
             page_a.locator("#why").fill("because it should stay")
             page_a.locator("#look").select_option("Mint")
+            page_a.get_by_role("button", name="Remove pick 3").click()
+            page_a.locator("button[type=submit]").click()
+            assert "three" in page_a.locator("#error").inner_text()
+            page_a.locator("#add").click()
             first = page_a.locator("#rows fieldset").nth(0)
             first.locator(".title").fill("Bad")
             first.locator(".kind").select_option("Song")
@@ -299,6 +343,13 @@ def main():
                 "() => document.querySelectorAll('#items a').length === 2 && !document.body.textContent.includes('One <img')"
             )
             notes.append("an open tab dropped a hidden pick when the window focused")
+            page_a.get_by_role("button", name="Edit my folder").click()
+            assert rows.count() == 2
+            page_a.locator("#why").fill("Edited after moderation")
+            page_a.locator("button[type=submit]").click()
+            page_a.locator("#owner p", has_text="Edited after moderation").wait_for(timeout=4000)
+            assert page_a.locator("#items a").count() == 2
+            notes.append("browser rejects two on create and saves a bio with two after moderation")
 
             page_a.locator("text=Report this folder").click()
             page_a.locator("#sendReport").click()
