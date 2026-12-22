@@ -1,0 +1,1 @@
+The localStorage key random-access.folders.v1 holds a JSON array. Each record has name, bio, look and picks. Each pick has title, kind, url and note. The app resolves artwork from a fixed palette on read. Storage is local to the browser profile and origin.

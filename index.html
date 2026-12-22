@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Random Access</title>
+<style>
+*{box-sizing:border-box}
+:root{font:16px/1.4 "Trebuchet MS","Segoe UI",sans-serif;color:#123553}
+body{margin:0;display:flex;flex-direction:column;min-height:100vh;min-height:100svh}
+#sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(ellipse at 26% 40%,#fff8,transparent 48%),linear-gradient(#085fcd,#18b7ff 37%,#cbffff 68%,#1be7f4 68%,#008cc6 84%,#034ca3)}
+header,footer,.bar,.foot,button{display:flex;align-items:center;justify-content:center}
+header{justify-content:space-between;background:linear-gradient(#ffffffed,#eafaffb8 48%,#beeaffba 52%,#e9ffffcf);box-shadow:0 1px 4px #00356177;border-bottom:1px solid white;padding:6px 2%;font-size:14px}
+header b,time,.bar span{display:flex;align-items:center;gap:9px}
+main{flex:auto;display:grid;place-items:center;padding:24px 12px}
+.glass{background:linear-gradient(125deg,#fffd,#d6f0ff70 48%,#d0faffb0 66%,#fffa);border:1px solid #fff;box-shadow:0 0 0 1px #18468366,0 16px 50px #00397655,0 5px 10px #00275944,inset 0 2px 4px white,inset 0 -3px 5px #479ec488;backdrop-filter:blur(14px);border-radius:23px;padding:0 10px 10px}
+#win{width:min(100%,840px);min-width:0}
+#win.home{max-width:610px}
+.bar{height:43px;position:relative;font-size:14px;text-shadow:0 1px white}
+.lights{position:absolute;left:7px;display:flex;gap:7px}
+i{display:block;width:15px;height:15px;border-radius:50%;background:radial-gradient(ellipse 60% 40% at 50% 23%,white,transparent 80%),radial-gradient(circle at 50% 90%,#fff9,transparent 56%),var(--c,#ff413a);box-shadow:inset 0 0 0 1px #0003,inset 0 -2px 4px #0004,0 1px white}
+i+i{--c:#ffc100}i+i+i,time i{--c:#70e52a}
+time i{width:11px;height:11px}
+.panel{background:linear-gradient(#ffffffcf,#edfaffef);box-shadow:0 -1px 3px #123d6f8a,0 1px white,inset 0 1px white;border-radius:14px;overflow:hidden}
+#intro{text-align:center;padding:24px 15px 32px}
+h1,h2,p{margin:0}h1{font-size:clamp(29px,6vw,54px);letter-spacing:-.06em;color:#084983;text-shadow:0 2px white}
+#intro p{margin:2px auto 23px;color:#345975;max-width:340px;font-size:18px}
+button,a{cursor:pointer;color:inherit;font:inherit;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button{background:none;border:0;gap:10px}
+.gel{margin:auto;border-radius:99px;min-height:48px;padding:0 25px;border:1px solid #0069a1;background:linear-gradient(#f0ffff,#91f5ff 13%,#44dfff 48%,#06b9f2 50%,#73faff);font-weight:bold;color:#002f54;text-shadow:0 1px #fffa;box-shadow:inset 0 2px 2px white,inset 0 -3px 6px #0071b783,0 2px 2px #fffc,0 4px 9px #12426744}
+button:hover{filter:brightness(1.06)}button:active{transform:translateY(2px)}
+:focus-visible{outline:3px solid #8424c6;outline-offset:2px}
+[hidden]{display:none!important}
+footer{padding:4px 24px 15px;justify-content:space-between;gap:10px}
+footer p{max-width:510px;font-size:13px;color:white;text-shadow:0 1px 3px #00305d,0 1px 6px #00305d}
+#server{flex-direction:column;gap:2px;color:white;text-shadow:0 1px 2px #002051,0 1px 6px #002051;font-size:14px;font-weight:bold;border-radius:10px}
+#server:hover{background:#ccffff47}
+dialog.glass{width:min(390px,94vw);color:inherit;background-color:#bae2f3}
+dialog::backdrop{background:#06286080}
+dialog .panel{padding:20px}
+dl div{display:flex;justify-content:space-between;border-bottom:1px solid #c4deeb;padding:9px 0}dd{font-weight:bold}
+dialog p{margin:10px 0;font-size:15px}
+#close{margin:14px auto 0;text-decoration:underline;min-height:44px}
+.foot{padding:0 8px 28px}
+#intro{padding-bottom:0}
+#server svg{filter:drop-shadow(0 3px 3px #00377588)}
+@media(prefers-reduced-motion:no-preference){
+.blink{animation:activity 2s steps(1) infinite}
+@keyframes activity{0%,27%,46%,81%{opacity:1}23%,41%,68%{opacity:.2}}
+}
+#sky canvas{width:100%;height:100%}
+#art{max-width:270px;width:72%;margin:auto;filter:drop-shadow(0 5px 4px #0952822b)}
+#art svg{display:block}
+#intro{background:radial-gradient(ellipse at 50% 36%,#fff 10%,transparent 70%)}
+.home .foot{padding-bottom:34px}
+main{grid-template-columns:minmax(0,1fr)}
+#win:not(.home) .foot{padding:13px;background:linear-gradient(#f6fcff,#d5ecfd);border-top:1px solid #bad7e6}
+#folder{display:grid;grid-template-columns:235px 1fr;background:#fcfeff}
+#owner{padding:30px 20px 18px;text-align:center;background:radial-gradient(#fff8 1px,transparent 1.5px) 0 0/10px 10px,linear-gradient(var(--tint),#ffffffa6),var(--tint);border-right:1px solid #172e5f24}
+figure{margin:4px auto 18px;background:white;width:154px;padding:8px 8px 3px;position:relative;box-shadow:1px 3px 6px #1b264347;transform:rotate(-5deg);color:var(--ink)}
+figure:before{content:"";position:absolute;top:-9px;left:24%;width:52%;height:23px;transform:rotate(9deg);background:#fff6c689;border-inline:1px dashed #f3d9818a;box-shadow:0 1px 2px #0002}
+figure svg{display:block;width:100%}
+figcaption{font:italic 17px/1.6 "Bradley Hand","Comic Sans MS",cursive}
+#owner h2{font-size:29px;letter-spacing:-1px;color:var(--ink);line-height:1.15}
+#owner b{font-size:14px}
+#owner p{margin-top:10px;font-size:15px;line-height:1.45}
+#items{display:grid;grid-template-rows:repeat(4,1fr);min-width:0}
+a{display:grid;grid-template-columns:46px 1fr 16px;gap:13px;padding:14px 16px;align-items:center;text-decoration:none}
+a+a{border-top:1px solid #d4e2ed}
+a:hover,a:focus-visible{background:linear-gradient(100deg,var(--tint),#fff);outline-offset:-4px}
+a:active{box-shadow:inset 0 2px 5px #00306144}
+a svg{width:100%;filter:drop-shadow(0px 2px 1px #10376540)}
+a strong{font-size:17px;line-height:1.2;display:block}
+a small{display:block;color:var(--ink);font-size:13px;overflow-wrap:anywhere;margin-top:1px}
+a em{display:block;margin-top:5px;font:15px/1.35 "Segoe UI",sans-serif;color:#2a4358}
+a:after{content:'↗';color:var(--ink);font-size:20px}
+.bar span{font-weight:bold}
+#folder:not([hidden])+.foot{position:relative}
+footer p{padding:8px 12px;border-radius:12px;background:#03396ca8;backdrop-filter:blur(6px)}
+#server{background:#03396c99;padding:5px 9px}
+#server:hover{background:#013676ba}
+#server:focus-visible{outline-color:white}
+@media(prefers-reduced-motion:no-preference){
+#art svg{transition:transform .24s}
+#art:hover svg{transform:rotate(-4deg) scale(1.04)}
+#owner,#items{animation:appear .25s ease-out}
+@keyframes appear{from{opacity:.4;transform:translateY(4px)}}
+}
+@media(max-width:710px){
+main{padding:12px 7px}
+#win{padding:0 6px 6px;border-radius:18px}
+.bar{font-size:13px;height:38px}
+.lights{gap:4px;left:4px}
+.lights i{width:12px;height:12px}
+footer{padding:0 9px 10px;gap:6px}
+footer p{font-size:12px;line-height:1.36}
+#folder{display:block}
+#owner{display:flex;align-items:center;text-align:left;padding:18px 13px;gap:16px;border-bottom:1px solid #0002}
+figure{width:92px;flex:none;margin:0;padding:5px 5px 1px}
+figcaption{font-size:12px}
+figure:before{height:15px}
+#owner h2{font-size:23px}
+#owner p{font-size:14px;line-height:1.3;margin-top:5px}
+#items{grid-template-rows:none}
+a{grid-template-columns:34px minmax(0,1fr) 14px;padding:13px 10px;gap:9px}
+a strong{font-size:16px}
+a em{font-size:14px}
+.gel{font-size:15px;padding-inline:17px}
+#intro p{font-size:16px;max-width:275px}
+#server svg{width:48px;height:44px}
+#server{font-size:12px}
+}
+@media(max-width:360px){
+#owner{padding:14px 9px;gap:10px}
+figure{width:72px}
+figcaption{display:none}
+a{grid-template-columns:28px minmax(0,1fr) 13px;gap:6px}
+#win:not(.home) .bar{justify-content:flex-end;padding-right:9px}
+}
+
+@media(min-width:711px){
+  #owner h2{font-size:24px}
+  #owner p{margin-top:16px}
+}
+#art{cursor:pointer}
+#name:focus-visible{outline:2px solid var(--ink);border-radius:4px}
+#folder:not([hidden]) + .foot {flex-direction:column;gap:9px}
+.foot small{font-size:12px;color:#37556f;text-align:center}
+@media(max-height:620px), (max-width:360px){
+  dialog .panel{padding:12px}
+  dialog p,dialog dl{margin:6px 0}
+  #close{margin-top:6px}
+  dl div{padding:6px 0}
+  dd{margin-left:10px}
+  dialog .bar{height:30px}
+}
+.home .foot small{display:none}
+@media(max-width:355px){.bar span{font-size:12px}}
+#art{display:block;padding:0;border-radius:22px}
+#art svg{width:100%}
+.bar span{display:block;white-space:nowrap;max-width:calc(100% - 130px);overflow:hidden;text-overflow:ellipsis}
+#folder,.profile,#error,.bar{overflow-wrap:anywhere}
+#owner>div,#items a span,.columns>*,fieldset,.pair>*{min-width:0}
+#items{grid-template-rows:none;grid-auto-rows:auto}
+.foot,.home .foot,#folder:not([hidden])+.foot{flex-direction:column;gap:12px;padding-bottom:22px}
+.actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;width:100%}
+.actions button{margin:0}
+.pearl,#saved{color:#124873;border:1px solid #749bbb;border-radius:24px;min-height:48px;font-weight:bold;padding:0 20px;background:linear-gradient(white,#f7fcff 47%,#c9e6fb 51%,#ebfaff);box-shadow:inset 0 2px 3px white,0 3px 5px #15447721}
+#saved{width:min(100%,270px);text-overflow:ellipsis;margin:0}
+#make:before{content:"+";font-size:23px;line-height:1;color:#237100}
+#storageWarning,#error{color:#8c2039;font-size:15px;font-weight:bold}
+#error:not(:empty){margin:8px 0;background:#fff0ef;border-radius:8px;padding:9px}
+.editor-head,.savebar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 22px;background:linear-gradient(white,#e3f4ff)}
+.editor-head h2,h3{margin:0;color:#084983;letter-spacing:-.035em}
+.editor-head p,.collection p{color:#355575;font-size:14px}
+#backToDesk,.remove{min-height:44px;text-decoration:underline;color:#16558b}
+.columns{display:grid;grid-template-columns:32% 1fr;border-block:1px solid #b4d0e1}
+.profile,.collection{padding:20px}
+.profile{background:radial-gradient(#fff9 1px,transparent 1.5px) 0 0/10px 10px,linear-gradient(155deg,#fffd,var(--tint))}
+.profile figure{margin:30px auto 10px}
+.collection{background:#f5fbff}
+label{display:block;font-weight:bold;font-size:14px}
+label+label{margin-top:12px}
+input,textarea,select{display:block;width:100%;min-height:44px;padding:9px;margin:4px 0 0;font:16px/1.35 "Segoe UI",sans-serif;border:1px solid #80a7bf;border-radius:9px;box-shadow:inset 0 2px 4px #24619520;background:white;color:#103550}
+textarea{resize:vertical}
+select{cursor:pointer}
+[aria-invalid]{border-color:#9c233e}
+fieldset{background:white;border:1px solid #bed8e9;box-shadow:0 2px 4px #18528914;border-radius:14px;padding:12px 16px;margin:18px 0}
+legend{font-size:14px;color:#134d73;background:#def3ff;border-radius:16px;padding:4px 12px;font-weight:bold;border:1px solid #b8d6ea}
+.pair{display:grid;grid-template-columns:1fr 124px;gap:10px;margin-bottom:12px}
+.pair label{margin:0}
+.remove{margin:5px 0 -6px auto;font-size:14px}
+.savebar{justify-content:center;flex-direction:column;gap:0}
+@media(max-width:710px){
+  .columns{grid-template-columns:100%}
+  .profile,.collection,.editor-head{padding:14px}
+  .profile figure{width:94px}
+  .profile figcaption{display:block}
+  fieldset{padding:10px}
+}
+@media(max-width:460px){
+  .pair{grid-template-columns:100%}
+  .actions{gap:9px}
+  #intro{padding:10px 10px 0}
+  #intro p{margin-bottom:13px}
+  #art{width:56%}
+  .home .foot{padding-bottom:14px}
+}
+@media(max-height:440px) and (min-width:480px){
+  main{padding:8px}
+  #win.home .bar{height:30px}
+  #intro{display:grid;grid-template-columns:29% 1fr;padding:6px 12px;align-items:center}
+  #art{grid-row:span 2;width:100%;max-width:140px}
+  h1{font-size:32px}
+  #intro p{margin:0 auto;font-size:15px;max-width:260px}
+  .home .foot{padding-bottom:10px;gap:8px}
+  .actions{gap:8px}
+  .actions button{padding-inline:14px;font-size:15px}
+}
+@media(min-width:711px) and (max-height:820px){
+  main{padding:12px}
+  #owner{padding:20px 16px 14px}
+  #owner figure{width:130px;margin-bottom:14px}
+  #owner p{margin-top:10px}
+  #art{max-width:210px}
+  #intro{padding-top:10px}
+  #intro p{margin-bottom:15px}
+}
+</style>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="back" x2="0" y2="1"><stop stop-color="#fff39e"/><stop offset=".15" stop-color="#ffc426"/><stop offset="1" stop-color="#ff7100"/></linearGradient>
+<linearGradient id="front" x2="0" y2="1"><stop stop-color="#fff8af"/><stop offset=".06" stop-color="#ffe765"/><stop offset=".43" stop-color="#ffc220"/><stop offset=".82" stop-color="#ffae00"/><stop offset="1" stop-color="#ffdf47"/></linearGradient>
+<linearGradient id="holo" x1="0" y1="0" x2=".75" y2="1"><stop stop-color="#f8feff"/><stop offset=".24" stop-color="#9cb6e2"/><stop offset=".4" stop-color="#efffff"/><stop offset=".56" stop-color="#9ddce7"/><stop offset=".7" stop-color="#ffe3fe"/><stop offset="1" stop-color="#6282b5"/></linearGradient>
+<linearGradient id="love" x2="0" y2="1"><stop stop-color="#ffb1c7"/><stop offset=".45" stop-color="#ff4163"/><stop offset=".55" stop-color="#ea0937"/><stop offset="1" stop-color="#ff5782"/></linearGradient>
+<radialGradient id="under"><stop stop-color="#13578d" stop-opacity=".47"/><stop offset="1" stop-color="#6ab8d0" stop-opacity="0"/></radialGradient>
+<path id="spark" d="M0 -19 Q2 -2 15 0 Q2 2 0 19 Q-2 2 -15 0 Q-2 -2 0 -19" fill="white" stroke="#51c5ff" stroke-width="1.4"/>
+</defs></svg>
+<div id="sky" aria-hidden="true"></div>
+<header><b><svg width="30" height="26" viewBox="0 0 44 36" aria-hidden="true"><defs><radialGradient id="orb" cx=".4" cy=".25" r=".8"><stop stop-color="white"/><stop offset=".35" stop-color="#0ce4ff"/><stop offset=".8" stop-color="#0076d7"/><stop offset="1" stop-color="#023e9f"/></radialGradient></defs><circle cx="22" cy="18" r="16" fill="url(#orb)"/><path d="M7 16C-22 50 65 -3 34 9" stroke="#468702" stroke-width="5" fill="none"/><path d="M7 15C-22 49 65 -4 34 8" stroke="#c2ff34" stroke-width="3" fill="none"/></svg>Random Access</b><time><i></i><span></span></time></header>
+<main>
+<section class="glass home" id="win">
+<div class="bar"><div class="lights" aria-hidden="true"><i></i><i></i><i></i></div><span>Shared computer</span></div>
+<div class="panel">
+<div id="intro">
+<button type="button" id="art" aria-label="Shuffle folders"><svg viewBox="0 0 320 218" aria-hidden="true">
+
+<ellipse cx="160" cy="199" rx="140" ry="16" fill="url(#under)"/>
+<g transform="rotate(-5 160 110)">
+<path d="M49 180L41 65Q40 51 53 51H108L127 67H241Q250 67 250 77V185Q250 195 237 195H63Q49 195 49 180" fill="url(#back)" stroke="#d57b00" stroke-width="2"/>
+<g transform="translate(73 56) rotate(-12)">
+<rect width="105" height="118" fill="#fff" stroke="#8eb5cd" rx="3"/>
+<rect x="6" y="6" width="93" height="91" fill="#41caff"/>
+<circle cx="27" cy="28" r="12" fill="#fffb93"/>
+<path d="M6 51Q44 19 99 67V97H6" fill="#8ed637"/><path d="M6 83Q59 35 99 47V97H6" fill="#449e10"/>
+</g>
+<g transform="translate(206 81)">
+<circle r="64" fill="url(#holo)" stroke="#5382a7" stroke-width="2"/>
+<path d="M0 0L-54 -31A62 62 0 0 1 -17 -60Z" fill="#eaffff"/>
+<path d="M0 0L11 -61A62 62 0 0 1 42 -46Z" fill="#ffb3ec" opacity=".7"/>
+<path d="M0 0L28 -55A62 62 0 0 1 35 -51Z" fill="#fffaca"/>
+<path d="M0 0L42 -46A62 62 0 0 1 59 -19Z" fill="#b7ffdf"/>
+<circle r="60" fill="none" stroke="white"/><circle r="56" fill="none" stroke="#fff9"/>
+<circle r="23" fill="#e1f8ff" stroke="#76a2c5"/><circle r="15" fill="#5da7cd" stroke="#9bc6d8" stroke-width="4"/>
+</g>
+<path d="M51 185L63 102Q64 91 76 91H132L148 103H274Q285 103 281 116L260 185Q256 197 245 197H63Q51 197 51 185" fill="url(#front)" stroke="#d68100" stroke-width="2"/>
+<path d="M57 160L66 103Q67 94 76 94H131L148 106H273Q280 106 278 115L273 130Q117 111 57 160" fill="white" opacity=".33"/>
+<path d="M63 194H244Q254 194 257 184L278 114" stroke="#fffbbb" fill="none" stroke-width="2"/>
+<g transform="translate(202 124) rotate(15)"><path d="M31 55C-36 15 13 -15 31 8C51 -16 95 16 31 55Z" fill="url(#love)" stroke="#96480066" stroke-width="10"/><path d="M31 54C-36 14 13 -16 31 7C51 -17 95 15 31 54Z" fill="url(#love)" stroke="white" stroke-width="5"/><ellipse cx="14" cy="12" rx="6" ry="3.3" fill="#fffc" transform="rotate(-30 14 12)"/></g>
+<path d="M84 177H122M86 171H111" stroke="#fff29c" stroke-width="3" stroke-linecap="round"/>
+</g><use href="#spark" x="39" y="104"/><use href="#spark" x="285" y="47"/><use href="#spark" transform="translate(54 33) scale(.6)"/><use href="#spark" transform="translate(282 159) scale(.6)"/>
+</svg></button>
+<h1>Random Access</h1>
+<p>Explore the internet through the things strangers love.</p>
+</div>
+<form id="editor" hidden novalidate autocomplete="off">
+  <div class="editor-head">
+    <div><h2>Make a folder</h2><p>Saved only in this browser. Anyone using this profile can see it.</p></div>
+    <button type="button" id="backToDesk">Back</button>
+  </div>
+  <div class="columns">
+    <section class="profile">
+      <label>Name or handle<input id="handle" maxlength="40" required placeholder="Your name"></label>
+      <label>Why it matters<textarea id="why" rows="3" maxlength="240" required placeholder="What ties these picks together?"></textarea></label>
+      <label>Folder look<select id="look"></select></label>
+      <figure aria-hidden="true"></figure>
+    </section>
+    <section class="collection">
+      <h3>Your picks</h3>
+      <p>Add at least three. All fields are required.</p>
+      <div id="rows"></div>
+      <button type="button" id="add" class="pearl">＋ Add a pick</button>
+    </section>
+  </div>
+  <div class="savebar">
+    <p role="alert" id="error"></p>
+    <button class="gel" type="submit">Save folder</button>
+  </div>
+</form>
+<template id="pick">
+  <fieldset>
+    <legend></legend>
+    <div class="pair">
+      <label>Title<input class="title" required maxlength="100"></label>
+      <label>Kind<select class="kind"><option>Website</option><option>Song</option><option>Video</option><option>Game</option><option>Movie</option><option>Book</option></select></label>
+    </div>
+    <label>Link<input class="url" required inputmode="url" autocapitalize="off" spellcheck="false" maxlength="4096" placeholder="https://" dir="ltr"></label>
+    <label>Personal note<textarea class="note" required rows="2" maxlength="240" placeholder="Why did you pick this?"></textarea></label>
+    <button type="button" class="remove">Remove</button>
+  </fieldset>
+</template>
+<div id="folder" hidden></div>
+<div class="foot"><div class="actions"><button type="button" class="gel" id="shuffle">
+<svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 5h2q3 0 8 7t8 7h2m-4-4 4 4-4 4M2 19h2q2 0 5-4m6-6q3-4 5-4h2m-4-4 4 4-4 4"/></svg>
+<span>Open a random folder</span></button>
+<button type="button" class="pearl" id="make">Make a folder</button></div>
+<select id="saved" aria-label="My folders" hidden></select>
+<p hidden id="storageWarning">Saved folders unavailable. Check your browser storage.</p>
+<small>Links open in a new tab</small></div>
+</div></section>
+</main>
+<footer>
+<p>This is the internet as other people experience it. Some of it is beautiful, some of it is strange, and some of it you probably won't like. Explore at your own discretion.</p>
+<button id="server" aria-haspopup="dialog">
+<svg width="66" height="56" viewBox="0 0 66 56" aria-hidden="true">
+<defs><linearGradient id="metal" x2="0" y2="1"><stop stop-color="white"/><stop offset=".5" stop-color="#bed9e5"/><stop offset="1" stop-color="#739cb6"/></linearGradient>
+<g id="rack"><path d="M4 15L14 4H54L62 15V27H4Z" fill="url(#metal)" stroke="#355679" stroke-linejoin="round" stroke-width="2"/><rect x="4" y="14" width="58" height="13" rx="4" fill="url(#metal)" stroke="#436586"/><rect x="10" y="18" width="28" height="5" rx="2" fill="#153c58"/><circle cx="46" cy="20" r="2.6" fill="#0b779a"/><circle cx="54" cy="20" r="3.2" fill="#224457"/><circle class="blink" cx="54" cy="20" r="2.4" fill="#a6ff13"/></g></defs>
+<use href="#rack" y="25"/><use href="#rack" y="13"/><use href="#rack" y="1"/></svg>
+Server</button>
+</footer>
+<dialog class="glass" aria-labelledby="serverTitle">
+<div class="bar">Shared computer</div>
+<div class="panel">
+<h2 id="serverTitle">Server room</h2>
+<p>Illustrative figures for this month</p>
+<dl><div><dt>Monthly costs</dt><dd>$28.00</dd></div><div><dt>Community contributions</dt><dd>$19.50</dd></div><div><dt>Uptime</dt><dd>99.96%</dd></div></dl>
+<p>Contributions are always optional.</p>
+<button id="support" class="gel">Keep the lights on</button>
+<p id="message" role="status"></p>
+<button id="close" autofocus>Close</button>
+</div></dialog>
+<script>
+const $ = s => document.querySelector(s);
+function clock(){
+  $('time span').textContent = new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
+}
+clock();
+setInterval(clock, 10000);
+const room = $('dialog');
+$('#server').onclick = () => {
+  $('#message').textContent = '';
+  room.showModal();
+};
+$('#support').onclick = () => {
+  $('#message').textContent = 'Payments are off in this prototype. No money was taken.';
+};
+$('#close').onclick = () => room.close();
+function drawIndex(count, current, random = Math.random){
+  const pick = Math.floor(random() * (current < 0 ? count : count - 1));
+  return current < 0 || pick < current ? pick : pick + 1;
+}
+// Paint a fixed wallpaper only when the viewport changes.
+const canvas=document.createElement('canvas');
+$('#sky').append(canvas);
+function landscape(){
+  const w=innerWidth,h=innerHeight, d=Math.min(devicePixelRatio,2);
+  canvas.width=w*d; canvas.height=h*d;
+  const ctx=canvas.getContext('2d');
+  ctx.scale(d,d);
+  const horizon=h*.67, tau=Math.PI*2;
+  let seed=121;
+  const rnd=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+  function stops(g,colors){
+    colors.forEach((c,i)=>g.addColorStop(i/(colors.length-1),c));
+    return g;
+  }
+  function vertical(y,z,...colors){
+    return stops(ctx.createLinearGradient(0,y,0,z),colors);
+  }
+  function dot(x,y,r,c,ry=r){
+    ctx.fillStyle=c;ctx.beginPath();ctx.ellipse(x,y,r,ry,0,0,tau);ctx.fill();
+  }
+  function halo(x,y,r,...colors){
+    dot(x,y,r,stops(ctx.createRadialGradient(x,y,0,x,y,r),colors));
+  }
+  ctx.fillStyle=vertical(0,horizon,'#034dc6','#039ef7','#51d6ff','#d8ffff');
+  ctx.fillRect(0,0,w,horizon+1);
+  const sun=w*.81;
+  halo(sun,h*.27,h*.63,'#ffffffd0','#afffff44','#a8faff00');
+  for(let i=0;i<36;i++){
+    const a=rnd()*tau;
+    ctx.fillStyle=stops(ctx.createRadialGradient(sun,h*.27,0,sun,h*.27,h*.75),['#fff2','#fff0']);
+    ctx.beginPath();ctx.moveTo(sun,h*.27);ctx.arc(sun,h*.27,h*.75,a,a+rnd()*.12);ctx.fill();
+  }
+  // Banks of cumulus with a sunlit rim
+  function cloud(x,y,s){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+    for(let i=0;i<48;i++){
+      let u=rnd()*2-1,r=8+rnd()*26;
+      let v=(u*u-1)*(28+30*rnd())+rnd()*13;
+      dot(u*135,v,r*1.55,vertical(v-r,v+r,'#fffffff0','#e9fbffec','#a8ddfa6b'),r);
+    }
+    for(let i=0;i<16;i++)dot(rnd()*180-90,5+rnd()*13,rnd()*150,'#ecffff47',rnd()*6);
+    ctx.restore();
+  }
+  for(let i=0;i<17;i++)cloud(w*rnd(),horizon-15-rnd()*h*.05,h/1750);
+  cloud(w*.03,h*.42,h/740);cloud(w*.92,h*.49,h/880);cloud(w*.22,h*.22,h/1460);
+  ctx.fillStyle=vertical(horizon,h,'#5dcbdc','#03bedb','#0072c9','#043e88');
+  ctx.fillRect(0,horizon,w,h);
+  for(let i=0;i<3400;i++){
+    let x=rnd()*w,t=rnd(),y=horizon+t*h*.33;
+    dot(x,y,rnd()*w*.026,(rnd()>.36?'#d7ffff23':'#0750b31c'),.2+t*rnd()*1.8);
+    if(Math.abs(x-sun)<w*(.02+rnd()*.11))dot(x,y,rnd()*8,'#fff9',.6+t);
+  }
+  // Distant headlands
+  for(let i=0;i<4;i++){
+    const right=i%2;
+    const y=horizon+i*h*.006;
+    ctx.fillStyle=vertical(y-50,y,'#61aede','#12659b');
+    ctx.globalAlpha=.45+i*.1;
+    ctx.beginPath();ctx.moveTo(right?w:0,y);
+    for(let n=0;n<=220;n++){
+      const t=n/220;
+      ctx.lineTo(w*(right?1-t*.34:t*.34),y-(1-t)*h*(.062+.018*Math.sin(n/19+i)+.006*Math.sin(n/7)+rnd()*.004));
+    }
+    ctx.fill();ctx.globalAlpha=1;
+  }
+  // A little white sail
+  ctx.save();ctx.translate(.117*w,.745*h);ctx.scale(h/830,h/830);
+  ctx.fillStyle='#fff';ctx.shadowColor='#02518d';ctx.shadowBlur=3;
+  const boat=new Path2D('M0 0L32 0L27 5H6ZM18 -3L18 -43L0 -3ZM21 -35L32 -4H21Z');
+  ctx.fill(boat);ctx.restore();
+  // Grassy foreground
+  for(let side=0;side<2;side++){
+    ctx.save();
+    if(side){ctx.translate(w,0);ctx.scale(-1,1)}
+    const edge=x=>h*((side ? .78 : .81)+.28*Math.pow(x/w/.89,1.45)+.013*Math.sin(x/w*11+side));
+    ctx.fillStyle=vertical(h*.78,h,'#e3ff5d','#91dc0a','#4fad08','#0f7639');
+    ctx.beginPath();ctx.moveTo(0,h);
+    for(let x=0;x<=w;x+=2)ctx.lineTo(x,edge(x));
+    ctx.lineTo(w,h);ctx.fill();
+    for(let i=0;i<5400;i++){
+      const x=rnd()*w,y=edge(x)+Math.pow(rnd(),1.7)*h*.22;
+      ctx.strokeStyle=rnd()>.5?'#247a1433':'#faff9d44';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+4*rnd(),y-9*rnd());ctx.stroke();
+      if(i%62===0 && x<w*.36){
+        let r=1.1+rnd()*2.6;
+        for(let j=0;j<5;j++)dot(x+Math.cos(tau*j/5)*r,y+Math.sin(tau*j/5)*r,r*.7,'#fff');
+        dot(x,y,r*.6,'#ffc520');
+      }
+    }
+    ctx.restore();
+  }
+  // Sweeps of light
+  for(let i=0;i<6;i++){
+    ctx.beginPath();ctx.moveTo(0,h*(.02+i*.022));ctx.bezierCurveTo(w*.34,h*(.41-i*.025),w*.71,h*(.05+i*.04),w,-h*.03+i*9);
+    ctx.strokeStyle=i===2?'#fff7':'#ffffff27';ctx.lineWidth=i===3?16:1;ctx.stroke();
+  }
+  for(const [a,b,q] of [[.09,.23,38],[.14,.16,13],[.055,.31,8],[.935,.32,49],[.875,.225,18],[.94,.65,16],[.18,.77,23],[.82,.79,34],[.87,.72,8],[.23,.09,9]]){
+    let x=a*w,y=b*h,r=q*Math.min(h,w)/810;
+    halo(x,y,r,'#ffffff05','#60dbff14','#ebffff1c','#93ffff49','#fff9');
+    halo(x-r*.32,y-r*.54,r*.36,'#fff','#fff0');
+    dot(x-r*.34,y-r*.56,r*.16,'white',r*.09);
+    ctx.beginPath();ctx.arc(x,y,r*.89,.75,1.92);ctx.strokeStyle='#eaff9fee';ctx.lineWidth=r*.06;ctx.stroke();
+  }
+}
+landscape();
+window.addEventListener('resize',landscape);
+
+const people = [
+  {
+    "name": "mira",
+    "job": "Night porter",
+    "bio": "I keep the lobby lights low. If you come in after two, the good biscuits are in the bottom drawer.",
+    "ink": "#3752a1",
+    "tint": "#c9d4ff",
+    "picture": "moon",
+    "caption": "03:17 am",
+    "picks": [
+      {
+        "title": "Radio Garden",
+        "kind": "Music",
+        "url": "https://www.radio.garden/",
+        "note": "I spin to somewhere having breakfast. The local traffic reports are my favorite bit."
+      },
+      {
+        "title": "WindowSwap",
+        "kind": "Web",
+        "url": "https://www.window-swap.com/",
+        "note": "Somebody left a clothesline in frame. I watched one shirt dry for most of my break."
+      },
+      {
+        "title": "Water",
+        "kind": "Toy",
+        "url": "https://oimo.io/works/water/",
+        "note": "I run my cursor through this little pool when the elevator starts making that noise."
+      },
+      {
+        "title": "The Hound of the Baskervilles",
+        "kind": "Book",
+        "url": "https://www.gutenberg.org/ebooks/2852",
+        "note": "Terrible choice for an empty hotel. I’ve read it here twice."
+      }
+    ]
+  },
+  {
+    "name": "kit.zip",
+    "job": "Pixel artist",
+    "bio": "i draw tiny things at 800% zoom. currently making a font from the numbers on my microwave.",
+    "ink": "#9a235f",
+    "tint": "#ffcde7",
+    "picture": "cat",
+    "caption": "save as gif",
+    "picks": [
+      {
+        "title": "BitFontMaker2",
+        "kind": "Tool",
+        "url": "https://www.pentacom.jp/pentacom/bitfontmaker2/",
+        "note": "try drawing a lowercase g in six pixels. now you know where my weekend went."
+      },
+      {
+        "title": "Cameron’s World",
+        "kind": "Web",
+        "url": "https://www.cameronsworld.net/",
+        "note": "a whole lost neighborhood of homepages. i’m here for the glitter dividers."
+      },
+      {
+        "title": "Space Jam ’96",
+        "kind": "Web",
+        "url": "https://www.spacejam.com/1996/",
+        "note": "my portfolio used to look like this. the planets were all buttons and nobody could find my email."
+      },
+      {
+        "title": "SOURCE · Fever the Ghost",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=9RHFFeQ2tu4",
+        "note": "i keep pausing this to steal color combinations. the dragon gets me every time."
+      }
+    ]
+  },
+  {
+    "name": "sol",
+    "job": "Line cook",
+    "bio": "Thursday is stock day. I have strong opinions about soup and a shoebox full of bread tags.",
+    "ink": "#a33c1b",
+    "tint": "#ffdab7",
+    "picture": "soup",
+    "caption": "family meal",
+    "picks": [
+      {
+        "title": "Tampopo",
+        "kind": "Film",
+        "url": "https://www.criterion.com/films/28880-tampopo",
+        "note": "We screened this on a sheet in the alley. Six cooks, seven bowls of ramen."
+      },
+      {
+        "title": "HORG",
+        "kind": "Web",
+        "url": "https://www.horg.com/horg/",
+        "note": "The bread clips have a taxonomy. I’m still trying to identify the little blue one in my apron."
+      },
+      {
+        "title": "Stacklands",
+        "kind": "Game",
+        "url": "https://sokpop.itch.io/stacklands",
+        "note": "Stack cards to feed a village. Somehow my pantry runs better in here."
+      },
+      {
+        "title": "Get Lucky · Daft Punk",
+        "kind": "Song",
+        "url": "https://www.youtube.com/watch?v=5NV6Rdv1a3I",
+        "note": "That guitar means the last table’s gone and I’ve got exactly one song to mop."
+      }
+    ]
+  },
+  {
+    "name": "orbit_9",
+    "job": "Bus driver",
+    "bio": "I do the airport loop. I’m slowly getting my nephew to grasp how far away everything is.",
+    "ink": "#51429a",
+    "tint": "#dfd0ff",
+    "picture": "planet",
+    "caption": "up there ↗",
+    "picks": [
+      {
+        "title": "If the Moon Were Only 1 Pixel",
+        "kind": "Toy",
+        "url": "https://www.joshworth.com/dev/pixelspace/pixelspace_solarsystem.html",
+        "note": "We scrolled to Mars together. By Jupiter he’d handed me the mouse."
+      },
+      {
+        "title": "Powers of Ten",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=0fKBhvDjuy0",
+        "note": "A picnic from very, very far away. Now every blanket in the park makes me think of space."
+      },
+      {
+        "title": "The Deep Sea",
+        "kind": "Toy",
+        "url": "https://neal.fun/deep-sea/",
+        "note": "He asked how far down the bus could go. We measured the ocean in bus lengths."
+      },
+      {
+        "title": "17776",
+        "kind": "Story",
+        "url": "https://www.sbnation.com/a/17776-football",
+        "note": "I sent him a story about football. Now I get drawings of lonely satellites in the mail."
+      }
+    ]
+  },
+  {
+    "name": "dot",
+    "job": "Print shop owner",
+    "bio": "I save misprints for grocery lists. Once a week my sister and I mail each other a good sentence.",
+    "ink": "#07685b",
+    "tint": "#bcf1df",
+    "picture": "leaf",
+    "caption": "proof no. 2",
+    "picks": [
+      {
+        "title": "Nicholas Rougeux",
+        "kind": "Web",
+        "url": "https://www.c82.net/",
+        "note": "His diagrams make me want to print a book on paper too large for the door."
+      },
+      {
+        "title": "Alice’s Adventures in Wonderland",
+        "kind": "Book",
+        "url": "https://www.gutenberg.org/ebooks/11",
+        "note": "Find the mouse’s tale. I tried setting it by hand and ran out of small type."
+      },
+      {
+        "title": "The Evolution of Trust",
+        "kind": "Game",
+        "url": "https://ncase.me/trust/",
+        "note": "I played this with my sister. We still disagree about who broke the truce."
+      },
+      {
+        "title": "Little Women",
+        "kind": "Book",
+        "url": "https://www.gutenberg.org/ebooks/514",
+        "note": "Our first shared copy split at the spine. We each took half and traded at Christmas."
+      }
+    ]
+  }
+];
+// Five little prints for the owners' desktops
+const prints={
+  moon:'<path fill="#fffdd5" d="M95 13a30 30 0 1 0 23 47A35 35 0 0 1 95 13"/><path fill="#1a284c" d="M0 52h31v40h12V70h38v38h19V87h40v53H0Z"/><path stroke="#ffe799" stroke-dasharray="7 6" stroke-width="10" d="M7 68h20M50 85h25M50 119h25M108 104h28"/><text fill="#ff9fca" transform="translate(12 28) rotate(90)" font-size="14" font-weight="bold">HOTEL</text>',
+  cat:'<path fill="#522856" stroke="white" stroke-width="5" d="M23 106V29H35V41H48V54H92V41H105V29H117V106H105V118H35V106Z"/><path stroke="white" stroke-width="10" d="M44 72v15M96 72v15"/><path stroke="#ff8ab6" stroke-width="6" d="M31 94h16M93 94h16M64 88h12"/>',
+  soup:'<path stroke="#582118" stroke-width="4" d="M69 85L130 10M77 85L138 15"/><path fill="#fff8da" d="M10 66H130Q109 145 43 119Q22 109 10 66"/><ellipse fill="#ae4020" cx="70" cy="66" rx="60" ry="17"/><path d="M18 68q12 -14 24 0t24 0t24 0t25 0M23 74q12 -14 24 0t24 0t25 0" fill="none" stroke="#ffbe55" stroke-width="4"/><ellipse cx="52" cy="59" rx="19" ry="12" fill="#fff"/><circle cx="52" cy="59" r="9" fill="orange"/><path stroke="#fff" opacity=".65" fill="none" stroke-width="5" d="M42 39C31 31 50 26 40 14M62 37C51 29 70 24 60 12"/>',
+  planet:'<g transform="rotate(-30 70 70)"><circle cx="70" cy="70" r="42" fill="#ffad87"/><path stroke="#fffac8" stroke-width="7" fill="none" d="M30 62C-66 95 209 95 110 62"/><path d="M36 48h68M30 57h67M43 95h56" stroke="#eb7e87" stroke-width="6"/></g><circle cx="107" cy="115" r="9" fill="#91f9ff"/>',
+  leaf:'<g transform="rotate(-14 70 70)"><path fill="#ffffe3" d="M26 16h88v108H26Z"/><text x="32" y="84" font-size="74" fill="#153f3d" font-family="Georgia">Aa</text><path stroke="#fb6655" stroke-width="4" d="M34 95h70M34 104h43"/><circle cx="93" cy="106" r="11" fill="#ffc938"/></g>'
+};
+function picture(person, gradientId){
+  return '<svg aria-hidden="true" viewBox="0 0 140 140"><defs><linearGradient id="'+gradientId+'" x2=".25" y2="1"><stop stop-color="'+person.ink+'"/><stop offset="1" stop-color="'+person.tint+'"/></linearGradient></defs><rect width="140" height="140" fill="url(#'+gradientId+')"/><path stroke="#fff" stroke-width="2" d="M27 19h8m-4 -4v8m75 0h8m-4 -4v8M8 82h8m-4 -4v8m39-42h6m-3-3v6M120 96h8m-4-4v8"/>'+prints[person.picture]+'</svg>';
+}
+const icons={
+  disc:'<circle cx="24" cy="24" r="21" fill="url(#holo)" stroke="#607aaa"/><path d="M24 24L12 8L23 4M24 24L37 39L25 44" fill="#fff"/><circle cx="24" cy="24" r="6" fill="#41758e" stroke="#fff" stroke-width="3"/>',
+  web:'<circle cx="24" cy="24" r="21" fill="url(#orb)"/><g stroke="white" stroke-width="2" opacity=".75" fill="none"><ellipse cx="24" cy="24" rx="10" ry="20"/><path d="M5 16h38M3 25h42M7 34h34"/></g>',
+  play:'<rect x="3" y="6" width="42" height="36" rx="9" fill="url(#love)" stroke="#b62c58"/><path d="M19 13L35 24L19 35Z" fill="white"/>',
+  book:'<path d="M6 7L38 2L42 37L10 44Z" fill="#b25816"/><path d="M10 9L36 5L39 36L11 42Z" stroke="#e49225" fill="white"/><path d="M6 8L33 4L37 35L9 40Z" fill="url(#front)" stroke="#ac6915"/><path stroke="#874019" stroke-width="2" d="M11 8L14 39M16 15L29 13M16 20L26 18"/>',
+  game:'<path d="M5 18Q8 7 19 12H30Q40 8 43 20L46 36Q44 47 31 33H17Q5 48 2 36Z" fill="url(#holo)" stroke="#47648a"/><path d="M14 17V29M8 23H20" stroke="#19315d" stroke-width="4"/><circle cx="32" cy="25" r="3.4" fill="#f14"/><circle cx="38" cy="19" r="3.4" fill="#49ba00"/>',
+  star:'<path d="M24 2L31 16L46 18L35 29L38 45L24 37L10 45L13 29L2 18L17 16Z" fill="url(#front)" stroke="#ca7d15" stroke-linejoin="round" stroke-width="2"/><path d="M24 9L20 20L9 21" fill="none" stroke="white" stroke-width="3"/>'
+};
+function fileIcon(kind){
+  const type=({Music:'disc',Song:'disc',Web:'web',Website:'web',Movie:'play',Video:'play',Film:'play',Book:'book',Story:'book',Game:'game'})[kind]||'star';
+  return '<svg aria-hidden="true" viewBox="0 0 48 48">'+icons[type]+'</svg>';
+}
+let current=-1;
+// Only this fixed palette supplies SVG keys and CSS colors.
+const looks = new Map([
+  ['Moonlight',0],['Bubblegum',1],['Mandarin',2],['Stardust',3],['Mint',4]
+].map(([caption,i])=>{
+  const {picture,ink,tint}=people[i];
+  return [caption,{caption,picture,ink,tint}];
+}));
+const storageKey='random-access.folders.v1';
+const samples=people.length;
+const editor=$('#editor'), rows=$('#rows'), shelf=$('#saved');
+const kinds=Array.from($('#pick').content.querySelector('select').options,o=>o.value);
+
+function webLink(value){
+  if(typeof value!=='string' || value.length>4096 ||
+     !/^https?:\/\/[^/?#]+/i.test(value) || /[\s\\"<>\x00-\x1f\x7f]/.test(value) ||
+     /[@%]/.test(value.split(/[/?#]/)[2]) || /%(?![a-f\d]{2})/i.test(value)) return null;
+  try {
+    const url=new URL(value);
+    const host=url.hostname.replace(/\.$/,'');
+    const auth=value.split(/[/?#]/)[2];
+    const colon=auth.lastIndexOf(':');
+    const rawPort=colon<0?'':auth.slice(colon+1);
+    // A trailing colon is an empty port. The URL parser quietly drops it, and it also hides 80 and 443.
+    if(colon>=0 && !/^[1-9]\d{0,4}$/.test(rawPort)) return null;
+    const implied=url.protocol==='https:'?'443':'80';
+    const seen=url.port || (rawPort===implied?implied:'');
+    if(Number(rawPort)>65535 || seen!==rawPort) return null;
+    if(url.username || url.password || host.length>253 || !host.includes('.') ||
+       !host.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return null;
+    return url.href.length<=4096 ? url : null;
+  } catch {return null}
+}
+function validText(s,max){
+  return typeof s==='string' && s.trim().length>0 && s.length<=max;
+}
+function readFolders(){
+  const data=JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  if(!Array.isArray(data) || !data.every(f=>f && validText(f.name,40) &&
+      validText(f.bio,240) && looks.has(f.look) && Array.isArray(f.picks) &&
+      f.picks.length>=3 && f.picks.every(p=>p && kinds.includes(p.kind) &&
+      validText(p.title,100) && validText(p.note,240) && webLink(p.url)))){
+    throw Error('Unreadable folders');
+  }
+  return data;
+}
+function loadShelf(folders){
+  people.length=samples;
+  shelf.replaceChildren(new Option('My folders ('+folders.length+')',''));
+  for(const f of folders){
+    const index=people.length;
+    people.push({name:f.name,bio:f.bio,picks:f.picks,job:'Saved in this browser',...looks.get(f.look)});
+    shelf.add(new Option(f.name+' · '+f.look,index));
+  }
+  shelf.hidden=!folders.length;
+}
+try {loadShelf(readFolders())}
+catch {$('#storageWarning').hidden=false}
+shelf.onchange=()=>{
+  if(shelf.value) showFolder(Number(shelf.value));
+  shelf.value='';
+};
+function paintLook(){
+  const style=looks.get($('#look').value);
+  $('.profile').style.setProperty('--tint',style.tint);
+  $('.profile figure').innerHTML=picture(style,'g-preview')+'<figcaption>'+style.caption+'</figcaption>';
+}
+for(const look of looks.keys()) $('#look').add(new Option(look,look));
+$('#look').onchange=paintLook;
+function renumber(){
+  Array.from(rows.children).forEach((row,i)=>{
+    row.querySelector('legend').textContent='Pick '+(i+1);
+    const remove=row.querySelector('button');
+    remove.setAttribute('aria-label','Remove pick '+(i+1));
+  });
+}
+function addPick(){
+  const row=$('#pick').content.firstElementChild.cloneNode(true);
+  rows.append(row);
+  row.querySelector('button').onclick=()=>{
+    const neighbor=row.nextElementSibling || row.previousElementSibling;
+    clearError();
+    row.remove();
+    renumber();
+    (neighbor?.querySelector('input') || $('#add')).focus();
+  };
+  renumber();
+  return row;
+}
+function resetEditor(){
+  editor.reset();
+  rows.replaceChildren();
+  for(let i=0;i<3;i++) addPick();
+  paintLook();
+}
+resetEditor();
+$('#add').onclick=()=>{
+  clearError();
+  addPick().querySelector('input').focus();
+};
+$('#make').onclick=()=>{
+  $('#intro').hidden=$('#folder').hidden=$('.foot').hidden=true;
+  editor.hidden=false;
+  $('#win').classList.remove('home');
+  $('.bar span').textContent='Shared computer';
+  $('#handle').focus({preventScroll:true});
+  window.scrollTo(0,0);
+};
+$('#backToDesk').onclick=()=>{
+  if(current>=0) return showFolder(current);
+  editor.hidden=true;
+  $('#intro').hidden=$('.foot').hidden=false;
+  $('#win').classList.add('home');
+  $('#make').focus();
+  window.scrollTo(0,0);
+};
+function clearError(){
+  const invalid=editor.querySelector('[aria-invalid]');
+  if(invalid){
+    invalid.removeAttribute('aria-invalid');
+    invalid.removeAttribute('aria-describedby');
+  }
+  $('.savebar').prepend($('#error'));
+  $('#error').textContent='';
+}
+function problem(field,message){
+  $('#error').textContent=message;
+  const label=field.closest('label');
+  (label.closest('.pair') || label).after($('#error'));
+  field.setAttribute('aria-invalid','true');
+  field.setAttribute('aria-describedby','error');
+  field.focus();
+  field.scrollIntoView({block:'center'});
+}
+editor.oninput=clearError;
+editor.onsubmit=event=>{
+  event.preventDefault();
+  clearError();
+  const name=$('#handle').value.trim(), bio=$('#why').value.trim();
+  if(!name) return problem($('#handle'),'Enter a name or handle.');
+  if(!bio) return problem($('#why'),'Tell us why this folder matters to you.');
+  if(rows.children.length<3){
+    $('#error').textContent='Add at least three picks before saving.';
+    $('#add').focus();
+    $('#error').scrollIntoView({block:'center'});
+    return;
+  }
+  const picks=[];
+  for(const row of rows.children){
+    const title=row.querySelector('.title'), note=row.querySelector('.note'), url=row.querySelector('.url');
+    const target=webLink(url.value.trim());
+    if(!title.value.trim()) return problem(title,'Give this pick a title.');
+    if(!target) return problem(url,'Use a full http:// or https:// link with a domain, without spaces or login details.');
+    if(!note.value.trim()) return problem(note,'Add a personal note for this pick.');
+    picks.push({title:title.value.trim(),kind:row.querySelector('.kind').value,url:target.href,note:note.value.trim()});
+  }
+  let folders;
+  try {
+    folders=readFolders();
+    folders.push({name,bio,look:$('#look').value,picks});
+    localStorage.setItem(storageKey,JSON.stringify(folders));
+  } catch {
+    $('#error').textContent='Could not save. Check browser storage or available space. Your draft is still here.';
+    $('#error').scrollIntoView({block:'center'});
+    return;
+  }
+  loadShelf(folders);
+  $('#storageWarning').hidden=true;
+  resetEditor();
+  showFolder(people.length-1);
+};
+
+function showFolder(index){
+  const p=people[index], folder=$('#folder');
+  current=index;
+  editor.hidden=true;
+  $('.foot').hidden=false;
+  $('#intro').hidden=true;
+  $('#win').classList.remove('home');
+  $('.bar span').textContent='Shared computer  ›  '+p.name;
+  folder.hidden=false;
+  folder.style.setProperty('--ink',p.ink);
+  folder.style.setProperty('--tint',p.tint);
+  folder.innerHTML='<div id="owner"><figure>'+picture(p,'g-live')+'<figcaption>'+p.caption+'</figcaption></figure>'+
+    '<div><h2 id="name" tabindex="-1" dir="auto"></h2><b></b><p dir="auto"></p></div></div>'+
+    '<div id="items"></div>';
+  $('#name').textContent=p.name+'’s folder';
+  $('#owner b').textContent=p.job;
+  $('#owner p').textContent=p.bio;
+  $('.foot small').textContent=(index<samples?'Fictional profile · ':'')+'Links open in a new tab';
+  for(const {title,kind,note,url} of p.picks){
+    const target=webLink(url);
+    if(!target) continue;
+    const link=document.createElement('a');
+    link.href=target.href;
+    link.rel='noopener noreferrer';
+    link.target='_blank';
+    link.innerHTML=fileIcon(kind)+'<span><strong dir="auto"></strong><small></small><em dir="auto"></em></span>';
+    link.querySelector('strong').textContent=title;
+    link.querySelector('small').textContent=kind+' · '+target.hostname;
+    link.querySelector('em').textContent=note;
+    $('#items').append(link);
+  }
+  $('#shuffle span').textContent='Open another folder';
+  $('#name').focus({preventScroll:true});
+  window.scrollTo(0,0);
+}
+$('#art').onclick=()=>$('#shuffle').click();
+$('#shuffle').onclick=()=>showFolder(drawIndex(people.length,current));
+</script>
+</body>
+</html>
