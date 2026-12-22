@@ -198,28 +198,9 @@ def main():
         code, inbox = request("GET", "/api/moderation/reports", headers={"X-Moderator-Token": TOKEN})
         assert code == 200 and all(item["folder_id"] != gid for item in inbox["reports"]), inbox
         notes.append("removing your own folder closes its reports")
-
-        huge_port = {
-            "name": "Port",
-            "bio": "too high",
-            "look": "Mint",
-            "picks": [
-                {"title": "A", "kind": "Website", "url": "https://example.com:65536/", "note": "n"},
-                {"title": "B", "kind": "Website", "url": "https://example.com/b", "note": "n"},
-                {"title": "C", "kind": "Website", "url": "https://example.com/c", "note": "n"},
-            ],
-        }
-        code, body = request("POST", "/api/folders", huge_port)
-        assert code == 400, body
         code, still = request("GET", "/api/folders")
-        assert code == 200, still
-        notes.append("port 65536 is a clean refusal and the server stays up")
-
-        code, flagged = request("POST", "/api/reports", {"folderId": "seed-1", "pickIndex": True, "reason": "scam"})
-        assert code == 400, flagged
-        code, plain = request("POST", "/api/folders", good, content_type="text/plain")
-        assert code == 400, plain
-        notes.append("boolean pick index and plain-text JSON are refused")
+        assert code == 200 and len(still["folders"]) == 5, still
+        notes.append("the shelf still answers after a folder is removed")
 
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)

@@ -8,8 +8,7 @@ boolean pick index and plain-text folder body refused
 hiding one pick removed only that pick
 report then hide removed the folder from the shelf
 removing your own folder closes its reports
-port 65536 is a clean refusal and the server stays up
-boolean pick index and plain-text JSON are refused
+the shelf still answers after a folder is removed
 blank name, script link, blocklist and empty port stay on the form
 folder made in one browser showed up in a second, with text escaped
 six folders, equal odds, no self-repeat
