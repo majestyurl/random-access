@@ -112,3 +112,9 @@ With six folders the grid is 6,000 steps: 1,000 each from the desk, 0 for the fo
 ```
 
 A passing run prints the bins and throws nothing. The current folder is never chosen. Every eligible folder gets the same count.
+
+## Owner edits after moderation
+
+New folders need 3–12 picks. Owner edits accept 1–12. Report the first and third picks of a three-pick folder, hide the first, then open **Edit my folder**. Change only the bio and save. Both remaining picks stay visible and the report follows the original third URL to position two. Hide that pick and save with one remaining. Adding either suppressed URL back must fail. Empty edits and 13 picks must fail too.
+
+Run both shared checks in README.md for the browser and API regression, then the worker checks. See tests/evidence/owner-edit.txt for the results.

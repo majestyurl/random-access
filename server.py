@@ -248,7 +248,7 @@ def parse_web_link(value):
     return parsed.geturl()
 
 
-def folder_from(body, art_job=False):
+def folder_from(body, art_job=False, *, editing=False):
     if not isinstance(body, dict):
         return None, "That folder could not be read."
     name = clean_text(body.get("name"), 40)
@@ -261,7 +261,10 @@ def folder_from(body, art_job=False):
         return None, "Tell us why this folder matters to you."
     if look not in LOOKS or look not in ART:
         return None, "Choose one of the free folder looks."
-    if not isinstance(picks, list) or not 3 <= len(picks) <= MAX_PICKS:
+    minimum = 1 if editing else 3
+    if not isinstance(picks, list) or not minimum <= len(picks) <= MAX_PICKS:
+        if editing:
+            return None, "Keep at least one pick, and no more than twelve."
         return None, "Add at least three picks, and no more than twelve."
     clean = []
     for pick in picks:
@@ -509,7 +512,7 @@ class Shelf(BaseHTTPRequestHandler):
         db, row = self.owned(folder_id)
         if row is None:
             return self.send_json(403, {"error": "This browser cannot change that folder."})
-        folder, error = folder_from(body)
+        folder, error = folder_from(body, editing=True)
         if error:
             db.close()
             return self.send_json(400, {"error": error})
