@@ -1,46 +1,85 @@
 # Random Access · review guide
 
-Download **index.html** from the prototype branch and open it in a modern browser with JavaScript enabled. GitHub’s file view shows source. No dependencies or build. For a browser that requires localhost, serve a directory containing just that file with `python3 -m http.server 8786 --bind 127.0.0.1` and visit `http://127.0.0.1:8786/`.
+Download **index.html** from this branch and open it in a modern browser with JavaScript enabled. GitHub’s file view shows source. No dependencies or build. For a browser that requires localhost, serve a directory containing just that file with `python3 -m http.server 8786 --bind 127.0.0.1` and visit `http://127.0.0.1:8786/`.
 
 ## File map
 
-- SPEC.md and BUILDER-BRIEF.md hold the original requirements. BRIEF.md summarizes the slice. NOTES.md records design choices and boundaries.
-- index.html includes the desktop, styles, inline artwork, dialog and logic. Search for `landscape` for the wallpaper, `people` for profiles and picks, `prints` and `fileIcon` for personalization, `showFolder` for link rendering, `drawIndex` for selection and `room.showModal` for server controls.
-- Each owner has a name, job, bio, ink and tint colors, picture key, caption and picks. Each pick has a title, kind, URL and note. Only the current index and the rendered page change during exploration.
+- SPEC.md and BUILDER-BRIEF.md hold the original requirements. BRIEF.md summarizes the first slice. They are unchanged on this branch. NOTES.md records design choices and boundaries. DATA_SCHEMA.md describes the browser-only folder record.
+- index.html includes the desktop, styles, inline artwork, dialog, folder editor and logic. Search for `landscape` for the wallpaper, `people` for profiles and picks, `showFolder` for link rendering, `drawIndex` for selection, `room.showModal` for server controls, and `editor.onsubmit` for saving a folder.
+- Each owner has a name, job, bio, ink and tint colors, picture key, caption and picks. Each pick has a title, kind, URL and note. A saved folder uses the same shape, with its look chosen from the five free sample looks. Storage key: `random-access.folders.v1`.
 
-## Repeatable checks and observed results
+## Make a folder
 
-1. Open the desktop. Confirm the local clock, advisory and blinking corner server. Click the illustrated folder or press Tab then Enter on Open a random folder. No login. Look for four different destinations, a taped print, job, voice and personal reasons. All five profiles rendered. Kit collects pixel lettering and old homepages, while Sol’s music times cleanup after dinner.
-2. Open orbit_9’s The Deep Sea. A second browser tab opened at https://neal.fun/deep-sea/ with title The Deep Sea. The original tab kept orbit_9. All 20 anchors passed the checks below. The collection includes songs, video, personal sites, interactive experiments, a game, film and books. External pages were checked by web lookup, not all played or browsed end to end.
-3. Tab through the four links to Open another folder and press Space. Follow with two consecutive mouse clicks. Observed orbit_9 → sol → dot → sol with the same performance.timeOrigin. Returning after a different person is allowed.
-4. Click Server. Check the illustrative $28.00 cost, $19.50 contributed and 99.96% uptime. Shift+Tab from Close and press Enter on Keep the lights on. It explains payments are off. Escape restored focus to Server and kept Sol. Close also preserved Kit on a narrow screen. No payment or background requests.
-5. Check at 1440×900, 390×844 and 320×568. Desktop showed the profile beside the links. Narrow layouts stacked them without horizontal overflow. At 320 all five folders had visible controls at least 48 px high. The funding dialog fit after its explanation appeared. With reduced motion the animation count was zero. Tests used a desktop browser with viewport emulation and loopback HTTP. Physical touch, screen readers, file-scheme launch and other browser engines were not exercised.
+These steps are the repeatable check for the new slice. Run them in a fresh browser profile, then run the grid snippet below.
 
-### Deterministic browser check
+### Create and keep
 
-Run in the page console after opening the desktop. This cycles through all owners without following any links. It samples a uniform grid of inputs, not a random run. Expected and observed results were 1,000 per initial owner, then zero self picks and 1,250 per other owner for each row. Twenty distinct links, no assertion failures.
+1. Open the page. Choose **Make a folder**.
+2. Enter a name, a why-it-matters note, and a look. Add three picks. Each needs a title, a kind, an `http` or `https` link, and a personal note. Add a fourth pick, remove it, and confirm the remaining picks renumber.
+3. Save. The new folder opens, shows the chosen look, each note, and the real hostname on the link.
+4. Reload. The folder is still in **My folders**. Open it again. The same name, note, look and picks are there.
+
+### Reject a bad link
+
+Try these in a pick link. Each should show the plain message “Use a full http:// or https:// link with a domain, without spaces or login details.” and should not save:
+
+- empty
+- `javascript:alert(1)`
+- `https://user:pass@example.com/`
+- `https://example.com:` and `https://example.com:/x` (empty port)
+- `https://example.com:0/` and `https://example.com:65536/`
+- a link with a space
+
+`https://example.com:443/x` and `http://example.com:80/x` are ordinary links and should save. The hostname shown is the real destination.
+
+Also leave the name, the why-it-matters note, a title, or a personal note blank. Each should explain what is missing and should not save. A blank title keeps Title and Kind on one row. The message sits underneath that row.
+
+### Keyboard and small screens
+
+Tab order on the desktop starts at the illustrated folder, then **Open a random folder**, then **Make a folder**, then **Server**. The illustration is a real button. Create, save, shuffle, choose **My folders**, and open a pick using the keyboard only. Focus uses the purple outline.
+
+At 568×320 and 844×390 the random-folder button sits fully inside the window. At 320×568 there is no sideways scroll, and every visible button, field, and link is at least 44px tall.
+
+### What stays quiet
+
+Before a visitor follows a link, the page requests only itself. Saving uses this browser’s local storage. User text is shown as text, including characters that look like HTML. The server dialog still says the figures are illustrative and that payments are off. With reduced motion on, the page does not animate.
+
+## Draw, for any number of folders
+
+Run this in the page console after the steps above, while the saved folder is loaded (`people.length` is 6 with one saved folder, or 5 if none is saved). It uses one grid that divides evenly for that count. It does not assume four links or twenty URLs.
+
+With six folders the grid is 6,000 steps: 1,000 each from the desk, 0 for the folder already open, and 1,200 for every other folder. With the five samples only, the same snippet uses 4,000 steps: 800 from the desk and 1,000 for every other folder.
 
 ```js
 {
+  const count = people.length;
+  const steps = count * (count - 1) * 200;
+  const expectDesk = steps / count;
+  const expectOther = steps / (count - 1);
   const urls = new Set();
-  for (let i = -1; i < people.length; i++) {
-    const bins = Array(people.length).fill(0);
-    for (let n = 0; n < 5000; n++) bins[drawIndex(people.length,i,()=>n/5000)]++;
+  for (let i = -1; i < count; i++) {
+    const bins = Array(count).fill(0);
+    for (let n = 0; n < steps; n++) bins[drawIndex(count, i, () => n / steps)]++;
     console.log(i, bins);
-    console.assert(bins.every((v,k)=>v===(i<0 ? 1000 : k===i ? 0 : 1250)));
+    console.assert(bins.every((v, k) => v === (i < 0 ? expectDesk : k === i ? 0 : expectOther)));
     if (i < 0) continue;
     showFolder(i);
-    console.assert(document.links.length===4);
-    [...document.links].forEach((a,j)=>{
-      const pick = people[i].picks[j];
+    const picks = people[i].picks;
+    console.assert(document.links.length === picks.length);
+    [...document.links].forEach((a, j) => {
+      const pick = picks[j];
       urls.add(a.href);
-      console.assert(a.href===pick.url && a.protocol==='https:' &&
+      console.assert(a.href === pick.url &&
+        (a.protocol === 'https:' || a.protocol === 'http:') &&
         a.innerText.includes(a.hostname) && a.innerText.includes(pick.note) &&
-        a.target==='_blank' && a.rel==='noopener noreferrer');
+        a.target === '_blank' && a.rel === 'noopener noreferrer');
     });
-    console.assert(document.documentElement.scrollWidth===innerWidth);
-    console.assert([...document.querySelectorAll('a,button')].every(el=>!el.offsetWidth || el.offsetHeight>=44));
+    console.assert(document.documentElement.scrollWidth === innerWidth);
+    console.assert([...document.querySelectorAll('a,button')].every(el => !el.offsetWidth || el.offsetHeight >= 44));
   }
-  console.assert(urls.size===20);
+  const expected = new Set(people.flatMap(p => p.picks.map(pick => new URL(pick.url).href)));
+  console.assert(urls.size === expected.size);
 }
 ```
+
+A passing run prints the bins and throws nothing. The current folder is never chosen. Every eligible folder gets the same count.
