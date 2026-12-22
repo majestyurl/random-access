@@ -1,0 +1,182 @@
+[
+  {
+    "name": "mira",
+    "bio": "I keep the lobby lights low. If you come in after two, the good biscuits are in the bottom drawer.",
+    "job": "Night porter",
+    "look": "Moonlight",
+    "picture": "moon",
+    "ink": "#3752a1",
+    "tint": "#c9d4ff",
+    "caption": "03:17 am",
+    "picks": [
+      {
+        "title": "Radio Garden",
+        "kind": "Music",
+        "url": "https://www.radio.garden/",
+        "note": "I spin to somewhere having breakfast. The local traffic reports are my favorite bit."
+      },
+      {
+        "title": "WindowSwap",
+        "kind": "Web",
+        "url": "https://www.window-swap.com/",
+        "note": "Somebody left a clothesline in frame. I watched one shirt dry for most of my break."
+      },
+      {
+        "title": "Water",
+        "kind": "Toy",
+        "url": "https://oimo.io/works/water/",
+        "note": "I run my cursor through this little pool when the elevator starts making that noise."
+      },
+      {
+        "title": "The Hound of the Baskervilles",
+        "kind": "Book",
+        "url": "https://www.gutenberg.org/ebooks/2852",
+        "note": "Terrible choice for an empty hotel. I\u2019ve read it here twice."
+      }
+    ]
+  },
+  {
+    "name": "kit.zip",
+    "bio": "i draw tiny things at 800% zoom. currently making a font from the numbers on my microwave.",
+    "job": "Pixel artist",
+    "look": "Bubblegum",
+    "picture": "cat",
+    "ink": "#9a235f",
+    "tint": "#ffcde7",
+    "caption": "save as gif",
+    "picks": [
+      {
+        "title": "BitFontMaker2",
+        "kind": "Tool",
+        "url": "https://www.pentacom.jp/pentacom/bitfontmaker2/",
+        "note": "try drawing a lowercase g in six pixels. now you know where my weekend went."
+      },
+      {
+        "title": "Cameron\u2019s World",
+        "kind": "Web",
+        "url": "https://www.cameronsworld.net/",
+        "note": "a whole lost neighborhood of homepages. i\u2019m here for the glitter dividers."
+      },
+      {
+        "title": "Space Jam \u201996",
+        "kind": "Web",
+        "url": "https://www.spacejam.com/1996/",
+        "note": "my portfolio used to look like this. the planets were all buttons and nobody could find my email."
+      },
+      {
+        "title": "SOURCE \u00b7 Fever the Ghost",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=9RHFFeQ2tu4",
+        "note": "i keep pausing this to steal color combinations. the dragon gets me every time."
+      }
+    ]
+  },
+  {
+    "name": "sol",
+    "bio": "Thursday is stock day. I have strong opinions about soup and a shoebox full of bread tags.",
+    "job": "Line cook",
+    "look": "Mandarin",
+    "picture": "soup",
+    "ink": "#a33c1b",
+    "tint": "#ffdab7",
+    "caption": "family meal",
+    "picks": [
+      {
+        "title": "Tampopo",
+        "kind": "Film",
+        "url": "https://www.criterion.com/films/28880-tampopo",
+        "note": "We screened this on a sheet in the alley. Six cooks, seven bowls of ramen."
+      },
+      {
+        "title": "HORG",
+        "kind": "Web",
+        "url": "https://www.horg.com/horg/",
+        "note": "The bread clips have a taxonomy. I\u2019m still trying to identify the little blue one in my apron."
+      },
+      {
+        "title": "Stacklands",
+        "kind": "Game",
+        "url": "https://sokpop.itch.io/stacklands",
+        "note": "Stack cards to feed a village. Somehow my pantry runs better in here."
+      },
+      {
+        "title": "Get Lucky \u00b7 Daft Punk",
+        "kind": "Song",
+        "url": "https://www.youtube.com/watch?v=5NV6Rdv1a3I",
+        "note": "That guitar means the last table\u2019s gone and I\u2019ve got exactly one song to mop."
+      }
+    ]
+  },
+  {
+    "name": "orbit_9",
+    "bio": "I do the airport loop. I\u2019m slowly getting my nephew to grasp how far away everything is.",
+    "job": "Bus driver",
+    "look": "Stardust",
+    "picture": "planet",
+    "ink": "#51429a",
+    "tint": "#dfd0ff",
+    "caption": "up there \u2197",
+    "picks": [
+      {
+        "title": "If the Moon Were Only 1 Pixel",
+        "kind": "Toy",
+        "url": "https://www.joshworth.com/dev/pixelspace/pixelspace_solarsystem.html",
+        "note": "We scrolled to Mars together. By Jupiter he\u2019d handed me the mouse."
+      },
+      {
+        "title": "Powers of Ten",
+        "kind": "Video",
+        "url": "https://www.youtube.com/watch?v=0fKBhvDjuy0",
+        "note": "A picnic from very, very far away. Now every blanket in the park makes me think of space."
+      },
+      {
+        "title": "The Deep Sea",
+        "kind": "Toy",
+        "url": "https://neal.fun/deep-sea/",
+        "note": "He asked how far down the bus could go. We measured the ocean in bus lengths."
+      },
+      {
+        "title": "17776",
+        "kind": "Story",
+        "url": "https://www.sbnation.com/a/17776-football",
+        "note": "I sent him a story about football. Now I get drawings of lonely satellites in the mail."
+      }
+    ]
+  },
+  {
+    "name": "dot",
+    "bio": "I save misprints for grocery lists. Once a week my sister and I mail each other a good sentence.",
+    "job": "Print shop owner",
+    "look": "Mint",
+    "picture": "leaf",
+    "ink": "#07685b",
+    "tint": "#bcf1df",
+    "caption": "proof no. 2",
+    "picks": [
+      {
+        "title": "Nicholas Rougeux",
+        "kind": "Web",
+        "url": "https://www.c82.net/",
+        "note": "His diagrams make me want to print a book on paper too large for the door."
+      },
+      {
+        "title": "Alice\u2019s Adventures in Wonderland",
+        "kind": "Book",
+        "url": "https://www.gutenberg.org/ebooks/11",
+        "note": "Find the mouse\u2019s tale. I tried setting it by hand and ran out of small type."
+      },
+      {
+        "title": "The Evolution of Trust",
+        "kind": "Game",
+        "url": "https://ncase.me/trust/",
+        "note": "I played this with my sister. We still disagree about who broke the truce."
+      },
+      {
+        "title": "Little Women",
+        "kind": "Book",
+        "url": "https://www.gutenberg.org/ebooks/514",
+        "note": "Our first shared copy split at the spine. We each took half and traded at Christmas."
+      }
+    ]
+  }
+]
