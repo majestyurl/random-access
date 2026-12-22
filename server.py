@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Shared Random Access shelf. One Python process and one sqlite file."""
+"""Shared Random Access shelf. SQLite locally, pooled Postgres on Vercel."""
 
 import hashlib
 import json
@@ -27,7 +27,8 @@ KINDS = {"Website", "Song", "Video", "Game", "Movie", "Book"}
 WINDOW = 600
 WRITE_LIMIT = 30
 
-buckets = {}
+HOSTED = False
+MODERATOR = None
 ART = {}
 
 
@@ -43,16 +44,7 @@ def moderator_token():
     return value
 
 
-MODERATOR = moderator_token()
-
-
-def connect():
-    DATA.mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(DB_PATH)
-    db.row_factory = sqlite3.Row
-    db.execute("PRAGMA journal_mode=WAL")
-    db.executescript(
-        """
+SCHEMA = """
         CREATE TABLE IF NOT EXISTS folders (
           id TEXT PRIMARY KEY,
           name TEXT NOT NULL,
@@ -67,19 +59,88 @@ def connect():
           key_hash TEXT,
           seeded INTEGER NOT NULL DEFAULT 0,
           hidden INTEGER NOT NULL DEFAULT 0,
-          created REAL NOT NULL
+          created DOUBLE PRECISION NOT NULL
         );
         CREATE TABLE IF NOT EXISTS reports (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           folder_id TEXT NOT NULL,
           pick_index INTEGER,
           reason TEXT NOT NULL,
-          created REAL NOT NULL,
+          created DOUBLE PRECISION NOT NULL,
           open INTEGER NOT NULL DEFAULT 1
         );
-        """
-    )
+
+        CREATE TABLE IF NOT EXISTS suppressed (
+          folder_id TEXT NOT NULL,
+          digest TEXT NOT NULL,
+          PRIMARY KEY(folder_id, digest)
+        );
+        CREATE TABLE IF NOT EXISTS writes (
+          client TEXT NOT NULL,
+          stamp DOUBLE PRECISION NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS writes_stamp ON writes(stamp);
+"""
+
+
+class Postgres:
+    def __init__(self):
+        import psycopg
+        from psycopg.rows import dict_row
+        self.conn = psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row,
+                                    connect_timeout=8, prepare_threshold=None, sslmode="require")
+
+    def execute(self, sql, params=()):
+        return self.conn.execute(sql.replace("?", "%s"), params)
+
+    def commit(self):
+        self.conn.commit()
+
+    def close(self):
+        if not self.conn.closed:
+            try:
+                self.conn.rollback()
+            finally:
+                self.conn.close()
+
+
+def connect(write=False):
+    if HOSTED:
+        return Postgres()
+    db = sqlite3.connect(DB_PATH, timeout=10)
+    db.row_factory = sqlite3.Row
+    if write:
+        db.execute("BEGIN IMMEDIATE")
     return db
+
+
+def initialize(hosted=False):
+    global HOSTED, MODERATOR
+    HOSTED = hosted
+    if not hosted and os.environ.get("VERCEL"):
+        raise RuntimeError("Local mode unavailable on Vercel")
+    MODERATOR = os.environ["RA_MODERATOR_TOKEN"] if hosted else moderator_token()
+    if not hosted:
+        DATA.mkdir(parents=True, exist_ok=True)
+    db = connect(write=True)
+    try:
+        schema = SCHEMA
+        if hosted:
+            # Serialize schema creation and seeding across simultaneous cold starts.
+            db.execute("SELECT pg_advisory_xact_lock(870012)")
+            schema = schema.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "BIGSERIAL PRIMARY KEY")
+        for statement in schema.split(";"):
+            if statement.strip():
+                db.execute(statement)
+        seed(db)
+        load_art(db)
+        db.commit()
+    finally:
+        db.close()
+
+
+def locked(sql):
+    return sql + " FOR UPDATE" if HOSTED else sql
 
 
 def seed(db):
@@ -108,7 +169,6 @@ def seed(db):
                 now + index,
             ),
         )
-    db.commit()
 
 
 def load_art(db):
@@ -130,7 +190,7 @@ def key_hash(value):
 def same_secret(left, right):
     if not isinstance(left, str) or not isinstance(right, str) or not left or not right:
         return False
-    return secrets.compare_digest(left, right)
+    return secrets.compare_digest(left.encode(), right.encode())
 
 
 def clean_text(value, limit, newlines=False):
@@ -213,7 +273,7 @@ def folder_from(body, art_job=False):
         url = web_link(pick.get("url") if isinstance(pick.get("url"), str) else "")
         if not title:
             return None, "Give this pick a title."
-        if kind not in KINDS:
+        if not isinstance(kind, str) or kind not in KINDS:
             return None, "Choose a kind for this pick."
         if not url:
             return None, "Use a full http:// or https:// link with a domain, without spaces or login details."
@@ -264,18 +324,27 @@ def public(row):
 
 
 def allow(ip):
-    now = time.time()
-    recent = [stamp for stamp in buckets.get(ip, []) if now - stamp < WINDOW]
-    if len(recent) >= WRITE_LIMIT:
-        buckets[ip] = recent
-        return False
-    recent.append(now)
-    buckets[ip] = recent
-    return True
+    client = key_hash(MODERATOR + ":" + ip)
+    db = connect(write=True)
+    try:
+        if HOSTED:
+            db.execute("SELECT pg_advisory_xact_lock(870013, hashtext(?))", (client,))
+        now = time.time()
+        db.execute("DELETE FROM writes WHERE stamp <= ?", (now - WINDOW,))
+        count = db.execute("SELECT COUNT(*) AS n FROM writes WHERE client=?", (client,)).fetchone()["n"]
+        if count < WRITE_LIMIT:
+            db.execute("INSERT INTO writes VALUES (?,?)", (client, now))
+        db.commit()
+        return count < WRITE_LIMIT
+    finally:
+        db.close()
 
 
 class Shelf(BaseHTTPRequestHandler):
     server_version = "RandomAccess"
+
+    def client_ip(self):
+        return self.client_address[0]
 
     def log_message(self, fmt, *args):
         return
@@ -292,7 +361,10 @@ class Shelf(BaseHTTPRequestHandler):
         self.wfile.write(raw)
 
     def read_json(self):
-        length = int(self.headers.get("Content-Length", "0") or 0)
+        try:
+            length = int(self.headers.get("Content-Length", "0") or 0)
+        except ValueError:
+            return None, "Invalid length."
         if length < 0 or length > MAX_BODY:
             return None, "That is too large to save."
         raw = self.rfile.read(length) if length else b""
@@ -302,8 +374,12 @@ class Shelf(BaseHTTPRequestHandler):
         if media != "application/json":
             return None, "That folder could not be read."
         try:
-            return json.loads(raw.decode()), None
-        except (UnicodeError, json.JSONDecodeError):
+            body = json.loads(raw.decode())
+            json.dumps(body, ensure_ascii=False).encode()
+            if isinstance(body, dict):
+                return body, None
+            return None, "Expected an object."
+        except (UnicodeError, ValueError, RecursionError):
             return None, "That folder could not be read."
 
     def do_GET(self):
@@ -350,7 +426,7 @@ class Shelf(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlparse(self.path).path
-        ip = self.client_address[0]
+        ip = self.client_ip()
         if path in ("/api/folders", "/api/reports") and not allow(ip):
             return self.send_json(429, {"error": "Too many saves from this network. Wait a few minutes."})
         body, error = self.read_json()
@@ -369,7 +445,7 @@ class Shelf(BaseHTTPRequestHandler):
         parts = [part for part in urlparse(self.path).path.split("/") if part]
         if len(parts) != 3 or parts[:2] != ["api", "folders"]:
             return self.send_json(404, {"error": "Not found."})
-        if not allow(self.client_address[0]):
+        if not allow(self.client_ip()):
             return self.send_json(429, {"error": "Too many saves from this network. Wait a few minutes."})
         body, error = self.read_json()
         if error:
@@ -380,13 +456,13 @@ class Shelf(BaseHTTPRequestHandler):
         parts = [part for part in urlparse(self.path).path.split("/") if part]
         if len(parts) != 3 or parts[:2] != ["api", "folders"]:
             return self.send_json(404, {"error": "Not found."})
-        if not allow(self.client_address[0]):
+        if not allow(self.client_ip()):
             return self.send_json(429, {"error": "Too many saves from this network. Wait a few minutes."})
         self.remove_own(parts[2])
 
     def owned(self, folder_id):
-        db = connect()
-        row = db.execute("SELECT * FROM folders WHERE id=?", (folder_id,)).fetchone()
+        db = connect(write=True)
+        row = db.execute(locked("SELECT * FROM folders WHERE id=?"), (folder_id,)).fetchone()
         given = self.headers.get("X-Creator-Key", "")
         if row is None or row["hidden"] or not row["key_hash"] or not given:
             db.close()
@@ -402,7 +478,7 @@ class Shelf(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": error})
         creator = secrets.token_urlsafe(24)
         folder_id = secrets.token_urlsafe(9)
-        db = connect()
+        db = connect(write=True)
         try:
             db.execute(
                 """INSERT INTO folders
@@ -423,8 +499,8 @@ class Shelf(BaseHTTPRequestHandler):
                     time.time(),
                 ),
             )
-            db.commit()
             row = db.execute("SELECT * FROM folders WHERE id=?", (folder_id,)).fetchone()
+            db.commit()
         finally:
             db.close()
         self.send_json(201, {"folder": public(row), "creatorKey": creator})
@@ -438,6 +514,24 @@ class Shelf(BaseHTTPRequestHandler):
             db.close()
             return self.send_json(400, {"error": error})
         try:
+            old = json.loads(row["picks"])
+            blocked = {r["digest"] for r in db.execute(
+                "SELECT digest FROM suppressed WHERE folder_id=?", (folder_id,))}
+            blocked.update(key_hash(item["url"]) for item in old if item.get("hidden"))
+            urls = [item["url"] for item in folder["picks"]]
+            if any(key_hash(url) in blocked for url in urls):
+                return self.send_json(409, {"error": "A moderator removed a link. Refresh before editing."})
+            # Keep open pick reports attached to their URL across reordering.
+            reports = db.execute(
+                "SELECT id,pick_index FROM reports WHERE folder_id=? AND open=1 AND pick_index IS NOT NULL",
+                (folder_id,)).fetchall()
+            for report in reports:
+                index = report["pick_index"]
+                url = old[index]["url"] if index < len(old) else None
+                if url in urls:
+                    db.execute("UPDATE reports SET pick_index=? WHERE id=?", (urls.index(url), report["id"]))
+                else:
+                    db.execute("UPDATE reports SET open=0 WHERE id=?", (report["id"],))
             db.execute(
                 """UPDATE folders SET name=?, bio=?, look=?, job=?, picture=?, ink=?, tint=?, caption=?, picks=?
                    WHERE id=?""",
@@ -454,8 +548,8 @@ class Shelf(BaseHTTPRequestHandler):
                     folder_id,
                 ),
             )
-            db.commit()
             row = db.execute("SELECT * FROM folders WHERE id=?", (folder_id,)).fetchone()
+            db.commit()
         finally:
             db.close()
         self.send_json(200, {"folder": public(row)})
@@ -473,21 +567,24 @@ class Shelf(BaseHTTPRequestHandler):
         self.send_json(200, {"ok": True})
 
     def create_report(self, body):
-        if not isinstance(body, dict) or body.get("reason") not in REASONS:
+        if not isinstance(body, dict) or not isinstance(body.get("folderId"), str) or not isinstance(body.get("reason"), str) or body["reason"] not in REASONS:
             return self.send_json(400, {"error": "Choose a reason for the report."})
         folder_id = body.get("folderId")
         pick = body.get("pickIndex")
         if pick is not None and (isinstance(pick, bool) or not isinstance(pick, int) or pick < 0 or pick > 11):
             return self.send_json(400, {"error": "That pick could not be reported."})
-        db = connect()
+        db = connect(write=True)
         try:
             row = db.execute(
-                "SELECT picks FROM folders WHERE id=? AND hidden=0", (folder_id,)
+                locked("SELECT picks FROM folders WHERE id=? AND hidden=0"), (folder_id,)
             ).fetchone()
             if row is None:
                 return self.send_json(404, {"error": "That folder is not on the shelf."})
-            if pick is not None and pick >= len(json.loads(row["picks"])):
+            picks = json.loads(row["picks"])
+            if pick is not None and (pick >= len(picks) or picks[pick].get("hidden")):
                 return self.send_json(400, {"error": "That pick could not be reported."})
+            if pick is not None and "url" in body and body["url"] != picks[pick]["url"]:
+                return self.send_json(409, {"error": "That pick changed. Refresh and try again."})
             db.execute(
                 "INSERT INTO reports (folder_id, pick_index, reason, created, open) VALUES (?,?,?,?,1)",
                 (folder_id, pick, body["reason"], time.time()),
@@ -505,9 +602,9 @@ class Shelf(BaseHTTPRequestHandler):
             pick = body.get("pickIndex")
             if isinstance(pick, bool) or not isinstance(pick, int) or pick < 0:
                 return self.send_json(400, {"error": "That pick could not be hidden."})
-        db = connect()
+        db = connect(write=True)
         try:
-            row = db.execute("SELECT picks FROM folders WHERE id=?", (folder_id,)).fetchone()
+            row = db.execute(locked("SELECT picks FROM folders WHERE id=? AND hidden=0"), (folder_id,)).fetchone()
             if row is None:
                 return self.send_json(404, {"error": "That folder is not on the shelf."})
             if pick is None:
@@ -517,6 +614,12 @@ class Shelf(BaseHTTPRequestHandler):
                 picks = json.loads(row["picks"])
                 if pick >= len(picks):
                     return self.send_json(400, {"error": "That pick could not be hidden."})
+                if "reportId" in body and (type(body["reportId"]) is not int or
+                        not db.execute("SELECT id FROM reports WHERE folder_id=? AND pick_index=? AND id=? AND open=1",
+                                       (folder_id, pick, body["reportId"])).fetchone()):
+                    return self.send_json(409, {"error": "Report changed. Reload the inbox."})
+                db.execute("INSERT INTO suppressed VALUES (?,?) ON CONFLICT DO NOTHING",
+                           (folder_id, key_hash(picks[pick]["url"])))
                 picks[pick]["hidden"] = True
                 if any(not item.get("hidden") for item in picks):
                     db.execute("UPDATE folders SET picks=? WHERE id=?", (json.dumps(picks), folder_id))
@@ -537,12 +640,7 @@ class Shelf(BaseHTTPRequestHandler):
 
 
 def main():
-    db = connect()
-    try:
-        seed(db)
-        load_art(db)
-    finally:
-        db.close()
+    initialize()
     httpd = ThreadingHTTPServer((HOST, PORT), Shelf)
     print(f"Random Access shelf at http://{HOST}:{PORT}/")
     print("Moderator key is in the environment or data/moderator-token. It is not on the page.")

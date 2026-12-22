@@ -948,7 +948,7 @@ function showFolder(index){
     const pickReport=document.createElement('button');
     pickReport.type='button';
     pickReport.textContent='Report this pick';
-    pickReport.onclick=()=>openReport(p.id, index);
+    pickReport.onclick=()=>openReport(p.id, index, url);
     rowTools.append(pickReport);
     const wrap=document.createElement('div');
     wrap.append(link, rowTools);
@@ -995,15 +995,15 @@ async function removeFolder(folder, button){
     button.textContent=error.message;
   }
 }
-function openReport(folderId, pickIndex){
-  reportTarget={folderId, pickIndex};
+function openReport(folderId, pickIndex, url){
+  reportTarget={folderId, pickIndex, url};
   $('#reportStatus').textContent='';
   $('#reportBox').showModal();
 }
 $('#cancelReport').onclick=()=>$('#reportBox').close();
 $('#sendReport').onclick=async()=>{
   try {
-    await api('/api/reports',{method:'POST',body:{folderId:reportTarget.folderId,pickIndex:reportTarget.pickIndex,reason:$('#reportReason').value}});
+    await api('/api/reports',{method:'POST',body:{...reportTarget,reason:$('#reportReason').value}});
     $('#reportStatus').textContent='Report sent. A moderator can hide this for everyone.';
   } catch(error) {
     $('#reportStatus').textContent=error.message;
