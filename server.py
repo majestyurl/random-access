@@ -149,6 +149,13 @@ def clean_text(value, limit, newlines=False):
 def web_link(value):
     if not isinstance(value, str) or not 1 <= len(value) <= 4096:
         return None
+    try:
+        return parse_web_link(value)
+    except (ValueError, UnicodeError):
+        return None
+
+
+def parse_web_link(value):
     if not re.match(r"^https?://[^/?#]+", value, re.I):
         return None
     if re.search(r"[\s\\\"<>\x00-\x1f\x7f]", value):
@@ -157,15 +164,18 @@ def web_link(value):
     auth = parts[2] if len(parts) > 2 else ""
     if re.search(r"[@%]", auth) or re.search(r"%(?![a-fA-F\d]{2})", value):
         return None
-    parsed = urlparse(value)
-    host = (parsed.hostname or "").rstrip(".")
     colon = auth.rfind(":")
     raw_port = "" if colon < 0 else auth[colon + 1 :]
     if colon >= 0 and not re.fullmatch(r"[1-9]\d{0,4}", raw_port):
         return None
+    if raw_port and int(raw_port) > 65535:
+        return None
+    parsed = urlparse(value)
+    host = (parsed.hostname or "").rstrip(".")
     implied = "443" if parsed.scheme == "https" else "80"
-    seen = str(parsed.port) if parsed.port else (implied if raw_port == implied else "")
-    if (raw_port and int(raw_port) > 65535) or seen != raw_port:
+    port = parsed.port
+    seen = str(port) if port else (implied if raw_port == implied else "")
+    if seen != raw_port:
         return None
     if parsed.username or parsed.password or len(host) > 253 or "." not in host:
         return None
@@ -288,6 +298,9 @@ class Shelf(BaseHTTPRequestHandler):
         raw = self.rfile.read(length) if length else b""
         if not raw:
             return {}, None
+        media = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        if media != "application/json":
+            return None, "That folder could not be read."
         try:
             return json.loads(raw.decode()), None
         except (UnicodeError, json.JSONDecodeError):
@@ -453,6 +466,7 @@ class Shelf(BaseHTTPRequestHandler):
             return self.send_json(403, {"error": "This browser cannot change that folder."})
         try:
             db.execute("UPDATE folders SET hidden=1 WHERE id=?", (folder_id,))
+            db.execute("UPDATE reports SET open=0 WHERE folder_id=?", (folder_id,))
             db.commit()
         finally:
             db.close()
@@ -463,7 +477,7 @@ class Shelf(BaseHTTPRequestHandler):
             return self.send_json(400, {"error": "Choose a reason for the report."})
         folder_id = body.get("folderId")
         pick = body.get("pickIndex")
-        if pick is not None and (not isinstance(pick, int) or pick < 0 or pick > 11):
+        if pick is not None and (isinstance(pick, bool) or not isinstance(pick, int) or pick < 0 or pick > 11):
             return self.send_json(400, {"error": "That pick could not be reported."})
         db = connect()
         try:

@@ -42,7 +42,8 @@ dialog::backdrop{background:#06286080}
 dialog .panel{padding:20px}
 dl div{display:flex;justify-content:space-between;border-bottom:1px solid #c4deeb;padding:9px 0}dd{font-weight:bold}
 dialog p{margin:10px 0;font-size:15px}
-#close{margin:14px auto 0;text-decoration:underline;min-height:44px}
+#close,#cancelReport{margin:14px auto 0;min-height:44px;min-width:44px}
+#close{text-decoration:underline}
 .foot{padding:0 8px 28px}
 #intro{padding-bottom:0}
 #server svg{filter:drop-shadow(0 3px 3px #00377588)}
@@ -69,7 +70,7 @@ figcaption{font:italic 17px/1.6 "Bradley Hand","Comic Sans MS",cursive}
 #items{display:grid;min-width:0}
 .item-tools,.owner-tools{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
 .owner-tools{justify-content:center;padding:12px 16px 4px}
-.item-tools button,.owner-tools button{min-height:44px;padding:0 14px;border-radius:99px;background:#e7f6ff;border:1px solid #9cc7de;color:#123553}
+.item-tools button,.owner-tools button{min-height:44px;min-width:44px;white-space:nowrap;padding:0 14px;border-radius:99px;background:#e7f6ff;border:1px solid #9cc7de;color:#123553}
 a{display:grid;grid-template-columns:46px 1fr 16px;gap:13px;padding:14px 16px;align-items:center;text-decoration:none}
 a+a{border-top:1px solid #d4e2ed}
 a:hover,a:focus-visible{background:linear-gradient(100deg,var(--tint),#fff);outline-offset:-4px}
@@ -100,7 +101,9 @@ main{padding:12px 7px}
 footer{padding:0 9px 10px;gap:6px}
 footer p{font-size:12px;line-height:1.36}
 #folder{display:block}
-#owner{display:flex;align-items:center;text-align:left;padding:18px 13px;gap:16px;border-bottom:1px solid #0002}
+#owner{display:flex;flex-wrap:wrap;align-items:center;text-align:left;padding:18px 13px;gap:16px;border-bottom:1px solid #0002}
+#owner > div:not(.owner-tools){flex:1 1 auto}
+#owner .owner-tools{flex:1 0 100%;width:100%;justify-content:flex-start;padding:12px 0 0}
 figure{width:92px;flex:none;margin:0;padding:5px 5px 1px}
 figcaption{font-size:12px}
 figure:before{height:15px}
@@ -332,7 +335,7 @@ Server</button>
 <label>Why<select id="reportReason"><option value="scam">Scam</option><option value="malware">Malware</option><option value="harassment">Harassment</option><option value="illegal">Illegal</option><option value="other">Other</option></select></label>
 <p id="reportStatus" role="status"></p>
 <button type="button" class="gel" id="sendReport">Send report</button>
-<button type="button" id="cancelReport">Cancel</button>
+<button type="button" class="pearl" id="cancelReport">Cancel</button>
 </div></dialog>
 <script>
 const $ = s => document.querySelector(s);
@@ -715,7 +718,7 @@ async function api(path, options={}){
   if(!response.ok) throw Error(data.error || 'The shared shelf could not do that.');
   return data;
 }
-async function refresh(selectId){
+async function reloadShelf(){
   const data=await api('/api/folders');
   const keys=readKeys();
   people.length=0;
@@ -731,17 +734,45 @@ async function refresh(selectId){
   });
   shelf.firstChild.textContent='My folders ('+mine+')';
   shelf.hidden=!mine;
-  document.documentElement.dataset.ready='1';
   $('#storageWarning').hidden=true;
+}
+function leaveToDesk(){
+  current=-1;
+  editor.hidden=true;
+  $('#folder').hidden=true;
+  $('#intro').hidden=$('.foot').hidden=false;
+  $('#win').classList.add('home');
+  $('.bar span').textContent='Shared computer';
+}
+async function refresh(selectId){
+  await reloadShelf();
+  document.documentElement.dataset.ready='1';
   if(selectId){
     const index=people.findIndex(folder=>folder.id===selectId);
     if(index>=0) showFolder(index);
   }
 }
+async function syncOpen(){
+  if(document.documentElement.dataset.ready!=='1' || !editor.hidden) return;
+  const previousId=current>=0 && people[current] ? people[current].id : null;
+  const viewing=!$('#folder').hidden;
+  await reloadShelf();
+  if(!viewing) return;
+  const index=previousId ? people.findIndex(folder=>folder.id===previousId) : -1;
+  if(index>=0) showFolder(index);
+  else leaveToDesk();
+}
 shelf.onchange=()=>{
-  if(shelf.value!=='') showFolder(Number(shelf.value));
+  const chosen=shelf.value;
   shelf.value='';
+  if(chosen==='') return;
+  const id=people[Number(chosen)] && people[Number(chosen)].id;
+  reloadShelf().then(()=>{
+    const index=people.findIndex(folder=>folder.id===id);
+    if(index>=0) showFolder(index);
+  }).catch(()=>{$('#storageWarning').hidden=false});
 };
+window.addEventListener('focus', ()=>{ syncOpen().catch(()=>{$('#storageWarning').hidden=false}); });
 refresh().catch(()=>{$('#storageWarning').hidden=false});
 function paintLook(){
   const style=looks.get($('#look').value);
@@ -957,12 +988,9 @@ async function removeFolder(folder, button){
     const keys=readKeys();
     delete keys[folder.id];
     saveKeys(keys);
-    current=-1;
-    editor.hidden=true;
-    $('#folder').hidden=true;
-    $('#intro').hidden=$('.foot').hidden=false;
-    $('#win').classList.add('home');
+    leaveToDesk();
     await refresh();
+    $('#make').focus();
   } catch(error) {
     button.textContent=error.message;
   }
@@ -982,7 +1010,14 @@ $('#sendReport').onclick=async()=>{
   }
 };
 $('#art').onclick=()=>$('#shuffle').click();
-$('#shuffle').onclick=()=>showFolder(drawIndex(people.length,current));
+$('#shuffle').onclick=async()=>{
+  const previousId=current>=0 && people[current] ? people[current].id : null;
+  try { await reloadShelf(); }
+  catch { $('#storageWarning').hidden=false; return; }
+  current=previousId ? people.findIndex(folder=>folder.id===previousId) : -1;
+  if(!people.length){ leaveToDesk(); return; }
+  showFolder(drawIndex(people.length, current));
+};
 </script>
 </body>
 </html>

@@ -22,10 +22,11 @@ TOKEN = "local-test-token"
 EVIDENCE = ROOT / "tests" / "evidence"
 
 
-def request(method, path, body=None, headers=None):
+def request(method, path, body=None, headers=None, content_type="application/json"):
     data = None if body is None else json.dumps(body).encode()
     req = urllib.request.Request(BASE + path, data=data, method=method)
-    req.add_header("Content-Type", "application/json")
+    if content_type:
+        req.add_header("Content-Type", content_type)
     for key, value in (headers or {}).items():
         req.add_header(key, value)
     try:
@@ -89,11 +90,16 @@ def main():
                 {"title": "B", "kind": "Song", "url": "https://example.com/a", "note": "n"},
                 {"title": "C", "kind": "Song", "url": "https://example.com/b", "note": "n"},
             ]},
+            {"name": "Ada", "bio": "because", "look": "Mint", "picks": [
+                {"title": "A", "kind": "Song", "url": "https://example.com:65536/", "note": "n"},
+                {"title": "B", "kind": "Song", "url": "https://example.com/a", "note": "n"},
+                {"title": "C", "kind": "Song", "url": "https://example.com/b", "note": "n"},
+            ]},
         ]
         for case in bad_cases:
             code, body = request("POST", "/api/folders", case)
             assert code == 400 and body.get("error"), body
-        notes.append("empty, script link, blocklist and empty port refused")
+        notes.append("empty, script link, blocklist, empty port and port 65536 refused")
 
         huge = {"name": "Ada", "bio": "x" * 5000, "look": "Mint", "picks": []}
         code, body = request("POST", "/api/folders", huge)
@@ -135,6 +141,21 @@ def main():
         assert code == 200 and any(folder["id"] == folder_id and folder["bio"] == "edited on the shared shelf" for folder in again["folders"])
         notes.append("folder survived a server restart")
 
+        code, bad_pick = request("POST", "/api/reports", {"folderId": folder_id, "pickIndex": True, "reason": "scam"})
+        assert code == 400, bad_pick
+        plain = urllib.request.Request(
+            BASE + "/api/folders",
+            data=json.dumps(good).encode(),
+            method="POST",
+            headers={"Content-Type": "text/plain"},
+        )
+        try:
+            urllib.request.urlopen(plain, timeout=5)
+            raise AssertionError("plain text body was accepted")
+        except urllib.error.HTTPError as err:
+            assert err.code == 400, err.code
+        notes.append("boolean pick index and plain-text folder body refused")
+
         code, _ = request("POST", "/api/reports", {"folderId": folder_id, "pickIndex": 0, "reason": "scam"})
         assert code == 201
         code, hidden_pick = request(
@@ -160,6 +181,45 @@ def main():
         code, after = request("GET", "/api/folders")
         assert all(folder["id"] != folder_id for folder in after["folders"])
         notes.append("report then hide removed the folder from the shelf")
+
+        ghost = {
+            "name": "Ghost Folder",
+            "bio": "going away",
+            "look": "Mint",
+            "picks": good["picks"],
+        }
+        code, ghosted = request("POST", "/api/folders", ghost)
+        assert code == 201, ghosted
+        gid = ghosted["folder"]["id"]
+        code, reported = request("POST", "/api/reports", {"folderId": gid, "pickIndex": 0, "reason": "malware"})
+        assert code == 201, reported
+        code, removed = request("DELETE", f"/api/folders/{gid}", headers={"X-Creator-Key": ghosted["creatorKey"]})
+        assert code == 200, removed
+        code, inbox = request("GET", "/api/moderation/reports", headers={"X-Moderator-Token": TOKEN})
+        assert code == 200 and all(item["folder_id"] != gid for item in inbox["reports"]), inbox
+        notes.append("removing your own folder closes its reports")
+
+        huge_port = {
+            "name": "Port",
+            "bio": "too high",
+            "look": "Mint",
+            "picks": [
+                {"title": "A", "kind": "Website", "url": "https://example.com:65536/", "note": "n"},
+                {"title": "B", "kind": "Website", "url": "https://example.com/b", "note": "n"},
+                {"title": "C", "kind": "Website", "url": "https://example.com/c", "note": "n"},
+            ],
+        }
+        code, body = request("POST", "/api/folders", huge_port)
+        assert code == 400, body
+        code, still = request("GET", "/api/folders")
+        assert code == 200, still
+        notes.append("port 65536 is a clean refusal and the server stays up")
+
+        code, flagged = request("POST", "/api/reports", {"folderId": "seed-1", "pickIndex": True, "reason": "scam"})
+        assert code == 400, flagged
+        code, plain = request("POST", "/api/folders", good, content_type="text/plain")
+        assert code == 400, plain
+        notes.append("boolean pick index and plain-text JSON are refused")
 
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
@@ -242,6 +302,21 @@ def main():
             assert odds["fails"] == 0 and odds["count"] == 6, odds
             notes.append("six folders, equal odds, no self-repeat")
 
+            folder_id_ui = page_a.evaluate("() => people.find(folder => folder.name === 'second browser').id")
+            page_a.evaluate("() => showFolder(people.findIndex(folder => folder.name === 'second browser'))")
+            code, _ = request(
+                "POST",
+                f"/api/moderation/folders/{folder_id_ui}/hide",
+                {"pickIndex": 0},
+                headers={"X-Moderator-Token": TOKEN},
+            )
+            assert code == 200
+            page_a.evaluate("() => window.dispatchEvent(new Event('focus'))")
+            page_a.wait_for_function(
+                "() => document.querySelectorAll('#items a').length === 2 && !document.body.textContent.includes('One <img')"
+            )
+            notes.append("an open tab dropped a hidden pick when the window focused")
+
             page_a.locator("text=Report this folder").click()
             page_a.locator("#sendReport").click()
             page_a.locator("#reportStatus").wait_for()
@@ -252,21 +327,35 @@ def main():
             page_m.locator("#load").click()
             page_m.locator("li", has_text="second browser").locator("text=Hide the folder for everyone").click()
             page_m.locator("#status", has_text="Hidden for everyone").wait_for()
-            page_b.reload(wait_until="domcontentloaded")
-            page_b.wait_for_function("() => document.documentElement.dataset.ready === '1'")
-            gone = page_b.evaluate("() => people.map(folder => folder.name)")
-            assert "second browser" not in gone, gone
-            notes.append("moderator hide removed it from the other browser")
+            page_b.evaluate("() => { const i = people.findIndex(folder => folder.name === 'second browser'); showFolder(i); }")
+            page_b.evaluate("() => window.dispatchEvent(new Event('focus'))")
+            page_b.wait_for_function("() => $('#folder').hidden && !people.some(folder => folder.name === 'second browser')")
+            notes.append("an open tab dropped a hidden folder on focus, without a reload")
 
             narrow = browser.new_context(viewport={"width": 320, "height": 640})
             page_k = narrow.new_page()
             page_k.goto(BASE, wait_until="domcontentloaded")
             page_k.wait_for_function("() => document.documentElement.dataset.ready === '1'")
-            layout = page_k.evaluate("""() => ({
-              overflow: document.documentElement.scrollWidth > innerWidth + 1,
-              targets: [...document.querySelectorAll('button,a,input,select,textarea')].filter(el => !el.hidden && el.offsetParent && el.getBoundingClientRect().height < 44).length
-            })""")
-            assert layout["overflow"] is False and layout["targets"] == 0, layout
+            def boxes(page):
+                return page.evaluate("""() => {
+                  const shown = el => {
+                    if (el.closest('[hidden]')) return false;
+                    const style = getComputedStyle(el);
+                    if (style.display === 'none' || style.visibility === 'hidden') return false;
+                    const box = el.getBoundingClientRect();
+                    return box.width > 0 && box.height > 0;
+                  };
+                  const bad = [...document.querySelectorAll('button,a,input,select,textarea')].filter(shown).filter(el => {
+                    const box = el.getBoundingClientRect();
+                    return box.width < 44 || box.height < 44;
+                  }).map(el => ({id: el.id, text: (el.textContent || '').trim().slice(0, 40), w: Math.round(el.getBoundingClientRect().width), h: Math.round(el.getBoundingClientRect().height)}));
+                  const report = document.querySelector('.owner-tools button');
+                  const box = report ? report.getBoundingClientRect() : null;
+                  return {overflow: document.documentElement.scrollWidth > innerWidth + 1, bad, report: box && {w: Math.round(box.width), h: Math.round(box.height)}};
+                }""")
+
+            layout = boxes(page_k)
+            assert layout["overflow"] is False and layout["bad"] == [], layout
             focused = []
             for _ in range(4):
                 page_k.keyboard.press("Tab")
@@ -277,11 +366,21 @@ def main():
             assert page_k.evaluate("() => document.activeElement.id") == "art"
             page_k.keyboard.press("Enter")
             page_k.wait_for_function("() => document.querySelector('#name') && document.querySelector('#name').textContent.length > 0")
-            open_layout = page_k.evaluate("""() => ({
-              overflow: document.documentElement.scrollWidth > innerWidth + 1,
-              targets: [...document.querySelectorAll('button,a,input,select,textarea')].filter(el => !el.hidden && el.offsetParent && el.getBoundingClientRect().height < 44).map(el => (el.id || el.textContent || '').trim().slice(0, 40))
-            })""")
-            assert open_layout["overflow"] is False and open_layout["targets"] == [], open_layout
+            open_layout = boxes(page_k)
+            assert open_layout["overflow"] is False and open_layout["bad"] == [], open_layout
+            assert open_layout["report"]["w"] >= 120 and 44 <= open_layout["report"]["h"] <= 80, open_layout
+            page_k.locator("text=Report this folder").click()
+            cancel = page_k.locator("#cancelReport").bounding_box()
+            assert cancel["width"] >= 44 and cancel["height"] >= 44, cancel
+            page_k.locator("#cancelReport").click()
+            for width in (360, 390):
+                page_k.set_viewport_size({"width": width, "height": 700})
+                page_k.evaluate("() => showFolder(0)")
+                sized = boxes(page_k)
+                assert sized["overflow"] is False and sized["bad"] == [], (width, sized)
+                assert sized["report"]["w"] >= 120 and 44 <= sized["report"]["h"] <= 80, (width, sized)
+            page_k.set_viewport_size({"width": 320, "height": 640})
+            page_k.evaluate("() => showFolder(0)")
             for _ in range(12):
                 page_k.keyboard.press("Tab")
                 kind = page_k.evaluate("() => document.activeElement.tagName")
@@ -289,7 +388,7 @@ def main():
                     break
             assert page_k.evaluate("() => document.activeElement.tagName") == "A"
             assert "spotify.com" in page_k.evaluate("() => document.activeElement.querySelector('small').textContent") or "http" in page_k.evaluate("() => document.activeElement.href")
-            notes.append("320px has no sideways scroll and 44px targets; keyboard opens a folder and reaches a pick")
+            notes.append("320, 360 and 390px keep 44px targets, including the report row and Cancel")
 
             wide = browser.new_context(viewport={"width": 1280, "height": 800})
             page_key = wide.new_page()
@@ -334,10 +433,40 @@ def main():
             assert page_key.evaluate("() => document.activeElement.textContent.includes('Save folder')")
             page_key.keyboard.press("Enter")
             page_key.wait_for_function("() => document.querySelector('#name') && document.querySelector('#name').textContent.includes('keys only')")
-            page_b.reload(wait_until="domcontentloaded")
-            page_b.wait_for_function("() => document.documentElement.dataset.ready === '1'")
-            assert "keys only" in page_b.evaluate("() => people.map(folder => folder.name)")
+            for width in (320, 360, 390):
+                page_key.set_viewport_size({"width": width, "height": 700})
+                owned = boxes(page_key)
+                labels = page_key.evaluate("""() => [...document.querySelectorAll('.owner-tools button')].map(el => {
+                  const box = el.getBoundingClientRect();
+                  return {text: el.textContent.trim(), w: Math.round(box.width), h: Math.round(box.height)};
+                })""")
+                assert owned["overflow"] is False and owned["bad"] == [], (width, owned, labels)
+                assert [item["text"] for item in labels] == ["Report this folder", "Edit my folder", "Remove for everyone"], labels
+                assert all(item["w"] >= 120 and 44 <= item["h"] <= 80 for item in labels), (width, labels)
+            page_key.set_viewport_size({"width": 1280, "height": 800})
+            page_b.evaluate("() => window.dispatchEvent(new Event('focus'))")
+            page_b.wait_for_function("() => people.some(folder => folder.name === 'keys only')")
             notes.append("a folder saved with the keyboard showed up in the other browser")
+            key_id = page_key.evaluate("() => people.find(folder => folder.name === 'keys only').id")
+            page_key.locator("text=Report this folder").click()
+            page_key.locator("#sendReport").click()
+            page_key.locator("#reportStatus").wait_for()
+            page_key.locator("#cancelReport").click()
+            page_key.locator("text=Remove for everyone").click()
+            page_key.locator("text=Yes, remove it for everyone").click()
+            page_key.wait_for_function("() => document.activeElement.id === 'make'")
+            code, inbox = request("GET", "/api/moderation/reports", headers={"X-Moderator-Token": TOKEN})
+            assert code == 200 and all(item["folder_id"] != key_id for item in inbox["reports"]), inbox
+            notes.append("removing your folder returns focus to Make a folder and closes the report")
+            page_hold = two.new_page()
+            page_hold.goto(BASE, wait_until="domcontentloaded")
+            page_hold.wait_for_function("() => document.documentElement.dataset.ready === '1'")
+            held = page_hold.evaluate("() => { showFolder(0); return people[0].id; }")
+            code, _ = request("POST", f"/api/moderation/folders/{held}/hide", {}, headers={"X-Moderator-Token": TOKEN})
+            assert code == 200
+            page_hold.locator("#shuffle").click()
+            page_hold.wait_for_function("id => !people.some(folder => folder.id === id)", arg=held)
+            notes.append("shuffle reloads the shelf, so a hidden folder cannot be drawn again")
             browser.close()
     finally:
         stop(proc)
