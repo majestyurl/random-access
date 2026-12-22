@@ -3,7 +3,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="data:,">
 <title>Random Access</title>
 <style>
@@ -66,7 +66,10 @@ figcaption{font:italic 17px/1.6 "Bradley Hand","Comic Sans MS",cursive}
 #owner h2{font-size:29px;letter-spacing:-1px;color:var(--ink);line-height:1.15}
 #owner b{font-size:14px}
 #owner p{margin-top:10px;font-size:15px;line-height:1.45}
-#items{display:grid;grid-template-rows:repeat(4,1fr);min-width:0}
+#items{display:grid;min-width:0}
+.item-tools,.owner-tools{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 12px}
+.owner-tools{justify-content:center;padding:12px 16px 4px}
+.item-tools button,.owner-tools button{min-height:44px;padding:0 14px;border-radius:99px;background:#e7f6ff;border:1px solid #9cc7de;color:#123553}
 a{display:grid;grid-template-columns:46px 1fr 16px;gap:13px;padding:14px 16px;align-items:center;text-decoration:none}
 a+a{border-top:1px solid #d4e2ed}
 a:hover,a:focus-visible{background:linear-gradient(100deg,var(--tint),#fff);outline-offset:-4px}
@@ -257,7 +260,7 @@ legend{font-size:14px;color:#134d73;background:#def3ff;border-radius:16px;paddin
 </div>
 <form id="editor" hidden novalidate autocomplete="off">
   <div class="editor-head">
-    <div><h2>Make a folder</h2><p>Saved only in this browser. Anyone using this profile can see it.</p></div>
+    <div><h2>Make a folder</h2><p>Saved on the shared shelf. Anyone who opens this site can see it. A private key stays in this browser so you can edit or remove it.</p></div>
     <button type="button" id="backToDesk">Back</button>
   </div>
   <div class="columns">
@@ -297,7 +300,7 @@ legend{font-size:14px;color:#134d73;background:#def3ff;border-radius:16px;paddin
 <span>Open a random folder</span></button>
 <button type="button" class="pearl" id="make">Make a folder</button></div>
 <select id="saved" aria-label="My folders" hidden></select>
-<p hidden id="storageWarning">Saved folders unavailable. Check your browser storage.</p>
+<p hidden id="storageWarning">The shared shelf is unavailable. Browsing and saving need this site’s server.</p>
 <small>Links open in a new tab</small></div>
 </div></section>
 </main>
@@ -320,6 +323,16 @@ Server</button>
 <button id="support" class="gel">Keep the lights on</button>
 <p id="message" role="status"></p>
 <button id="close" autofocus>Close</button>
+</div></dialog>
+<dialog id="reportBox" class="glass" aria-labelledby="reportTitle">
+<div class="bar">Shared computer</div>
+<div class="panel">
+<h2 id="reportTitle">Report</h2>
+<p>This goes to the private moderation inbox. It does not message the folder’s maker.</p>
+<label>Why<select id="reportReason"><option value="scam">Scam</option><option value="malware">Malware</option><option value="harassment">Harassment</option><option value="illegal">Illegal</option><option value="other">Other</option></select></label>
+<p id="reportStatus" role="status"></p>
+<button type="button" class="gel" id="sendReport">Send report</button>
+<button type="button" id="cancelReport">Cancel</button>
 </div></dialog>
 <script>
 const $ = s => document.querySelector(s);
@@ -656,10 +669,11 @@ const looks = new Map([
   const {picture,ink,tint}=people[i];
   return [caption,{caption,picture,ink,tint}];
 }));
-const storageKey='random-access.folders.v1';
-const samples=people.length;
+const keyStore='random-access.keys.v1';
 const editor=$('#editor'), rows=$('#rows'), shelf=$('#saved');
 const kinds=Array.from($('#pick').content.querySelector('select').options,o=>o.value);
+let editingId=null;
+let reportTarget=null;
 
 function webLink(value){
   if(typeof value!=='string' || value.length>4096 ||
@@ -678,38 +692,57 @@ function webLink(value){
     if(Number(rawPort)>65535 || seen!==rawPort) return null;
     if(url.username || url.password || host.length>253 || !host.includes('.') ||
        !host.split('.').every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))) return null;
+    if(/^(?:.*\.)?(?:blocked\.example|malware\.test)$/i.test(host)) return null;
     return url.href.length<=4096 ? url : null;
   } catch {return null}
 }
 function validText(s,max){
   return typeof s==='string' && s.trim().length>0 && s.length<=max;
 }
-function readFolders(){
-  const data=JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-  if(!Array.isArray(data) || !data.every(f=>f && validText(f.name,40) &&
-      validText(f.bio,240) && looks.has(f.look) && Array.isArray(f.picks) &&
-      f.picks.length>=3 && f.picks.every(p=>p && kinds.includes(p.kind) &&
-      validText(p.title,100) && validText(p.note,240) && webLink(p.url)))){
-    throw Error('Unreadable folders');
-  }
+function readKeys(){
+  try {
+    const data=JSON.parse(localStorage.getItem(keyStore) ?? '{}');
+    return data && typeof data==='object' && !Array.isArray(data) ? data : {};
+  } catch {return {}}
+}
+function saveKeys(keys){
+  localStorage.setItem(keyStore, JSON.stringify(keys));
+}
+async function api(path, options={}){
+  const headers={'content-type':'application/json', ...(options.headers||{})};
+  const response=await fetch(path, {...options, headers, body: options.body===undefined ? undefined : JSON.stringify(options.body)});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok) throw Error(data.error || 'The shared shelf could not do that.');
   return data;
 }
-function loadShelf(folders){
-  people.length=samples;
-  shelf.replaceChildren(new Option('My folders ('+folders.length+')',''));
-  for(const f of folders){
-    const index=people.length;
-    people.push({name:f.name,bio:f.bio,picks:f.picks,job:'Saved in this browser',...looks.get(f.look)});
-    shelf.add(new Option(f.name+' · '+f.look,index));
+async function refresh(selectId){
+  const data=await api('/api/folders');
+  const keys=readKeys();
+  people.length=0;
+  shelf.replaceChildren(new Option('My folders',''));
+  let mine=0;
+  data.folders.forEach((folder,index)=>{
+    folder.mine=Boolean(keys[folder.id]);
+    people.push(folder);
+    if(folder.mine){
+      mine++;
+      shelf.add(new Option(folder.name+' · '+folder.look, index));
+    }
+  });
+  shelf.firstChild.textContent='My folders ('+mine+')';
+  shelf.hidden=!mine;
+  document.documentElement.dataset.ready='1';
+  $('#storageWarning').hidden=true;
+  if(selectId){
+    const index=people.findIndex(folder=>folder.id===selectId);
+    if(index>=0) showFolder(index);
   }
-  shelf.hidden=!folders.length;
 }
-try {loadShelf(readFolders())}
-catch {$('#storageWarning').hidden=false}
 shelf.onchange=()=>{
-  if(shelf.value) showFolder(Number(shelf.value));
+  if(shelf.value!=='') showFolder(Number(shelf.value));
   shelf.value='';
 };
+refresh().catch(()=>{$('#storageWarning').hidden=false});
 function paintLook(){
   const style=looks.get($('#look').value);
   $('.profile').style.setProperty('--tint',style.tint);
@@ -749,6 +782,8 @@ $('#add').onclick=()=>{
   addPick().querySelector('input').focus();
 };
 $('#make').onclick=()=>{
+  editingId=null;
+  resetEditor();
   $('#intro').hidden=$('#folder').hidden=$('.foot').hidden=true;
   editor.hidden=false;
   $('#win').classList.remove('home');
@@ -783,7 +818,19 @@ function problem(field,message){
   field.scrollIntoView({block:'center'});
 }
 editor.oninput=clearError;
-editor.onsubmit=event=>{
+function draftPicks(){
+  const picks=[];
+  for(const row of rows.children){
+    const title=row.querySelector('.title'), note=row.querySelector('.note'), url=row.querySelector('.url');
+    const target=webLink(url.value.trim());
+    if(!title.value.trim()) return problem(title,'Give this pick a title.');
+    if(!target) return problem(url,'Use a full http:// or https:// link with a domain, without spaces or login details.');
+    if(!note.value.trim()) return problem(note,'Add a personal note for this pick.');
+    picks.push({title:title.value.trim(),kind:row.querySelector('.kind').value,url:target.href,note:note.value.trim()});
+  }
+  return picks;
+}
+editor.onsubmit=async event=>{
   event.preventDefault();
   clearError();
   const name=$('#handle').value.trim(), bio=$('#why').value.trim();
@@ -795,29 +842,26 @@ editor.onsubmit=event=>{
     $('#error').scrollIntoView({block:'center'});
     return;
   }
-  const picks=[];
-  for(const row of rows.children){
-    const title=row.querySelector('.title'), note=row.querySelector('.note'), url=row.querySelector('.url');
-    const target=webLink(url.value.trim());
-    if(!title.value.trim()) return problem(title,'Give this pick a title.');
-    if(!target) return problem(url,'Use a full http:// or https:// link with a domain, without spaces or login details.');
-    if(!note.value.trim()) return problem(note,'Add a personal note for this pick.');
-    picks.push({title:title.value.trim(),kind:row.querySelector('.kind').value,url:target.href,note:note.value.trim()});
-  }
-  let folders;
+  const picks=draftPicks();
+  if(!picks) return;
+  const body={name,bio,look:$('#look').value,picks};
   try {
-    folders=readFolders();
-    folders.push({name,bio,look:$('#look').value,picks});
-    localStorage.setItem(storageKey,JSON.stringify(folders));
-  } catch {
-    $('#error').textContent='Could not save. Check browser storage or available space. Your draft is still here.';
+    const saved=editingId
+      ? await api('/api/folders/'+editingId,{method:'PATCH',headers:{'x-creator-key':readKeys()[editingId]||''},body})
+      : await api('/api/folders',{method:'POST',body});
+    if(saved.creatorKey){
+      const keys=readKeys();
+      keys[saved.folder.id]=saved.creatorKey;
+      saveKeys(keys);
+    }
+    const id=saved.folder.id;
+    editingId=null;
+    resetEditor();
+    await refresh(id);
+  } catch(error) {
+    $('#error').textContent=error.message || 'Could not save. Your draft is still here.';
     $('#error').scrollIntoView({block:'center'});
-    return;
   }
-  loadShelf(folders);
-  $('#storageWarning').hidden=true;
-  resetEditor();
-  showFolder(people.length-1);
 };
 
 function showFolder(index){
@@ -837,10 +881,29 @@ function showFolder(index){
   $('#name').textContent=p.name+'’s folder';
   $('#owner b').textContent=p.job;
   $('#owner p').textContent=p.bio;
-  $('.foot small').textContent=(index<samples?'Fictional profile · ':'')+'Links open in a new tab';
-  for(const {title,kind,note,url} of p.picks){
+  const tools=document.createElement('div');
+  tools.className='owner-tools';
+  const report=document.createElement('button');
+  report.type='button';
+  report.textContent='Report this folder';
+  report.onclick=()=>openReport(p.id, null);
+  tools.append(report);
+  if(p.mine){
+    const edit=document.createElement('button');
+    edit.type='button';
+    edit.textContent='Edit my folder';
+    edit.onclick=()=>editFolder(p);
+    const remove=document.createElement('button');
+    remove.type='button';
+    remove.textContent='Remove for everyone';
+    remove.onclick=()=>removeFolder(p, remove);
+    tools.append(edit, remove);
+  }
+  $('#owner').append(tools);
+  $('.foot small').textContent=(p.seeded?'Fictional profile · ':'')+'Links open in a new tab';
+  p.picks.forEach(({title,kind,note,url,index})=>{
     const target=webLink(url);
-    if(!target) continue;
+    if(!target) return;
     const link=document.createElement('a');
     link.href=target.href;
     link.rel='noopener noreferrer';
@@ -849,12 +912,75 @@ function showFolder(index){
     link.querySelector('strong').textContent=title;
     link.querySelector('small').textContent=kind+' · '+target.hostname;
     link.querySelector('em').textContent=note;
-    $('#items').append(link);
-  }
+    const rowTools=document.createElement('div');
+    rowTools.className='item-tools';
+    const pickReport=document.createElement('button');
+    pickReport.type='button';
+    pickReport.textContent='Report this pick';
+    pickReport.onclick=()=>openReport(p.id, index);
+    rowTools.append(pickReport);
+    const wrap=document.createElement('div');
+    wrap.append(link, rowTools);
+    $('#items').append(wrap);
+  });
   $('#shuffle span').textContent='Open another folder';
   $('#name').focus({preventScroll:true});
   window.scrollTo(0,0);
 }
+function editFolder(folder){
+  editingId=folder.id;
+  resetEditor();
+  $('#handle').value=folder.name;
+  $('#why').value=folder.bio;
+  $('#look').value=folder.look;
+  rows.replaceChildren();
+  for(const pick of folder.picks){
+    const row=addPick();
+    row.querySelector('.title').value=pick.title;
+    row.querySelector('.kind').value=pick.kind;
+    row.querySelector('.url').value=pick.url;
+    row.querySelector('.note').value=pick.note;
+  }
+  paintLook();
+  $('#intro').hidden=$('#folder').hidden=$('.foot').hidden=true;
+  editor.hidden=false;
+  $('#handle').focus();
+}
+async function removeFolder(folder, button){
+  if(button.dataset.confirm!=='1'){
+    button.dataset.confirm='1';
+    button.textContent='Yes, remove it for everyone';
+    return;
+  }
+  try {
+    await api('/api/folders/'+folder.id,{method:'DELETE',headers:{'x-creator-key':readKeys()[folder.id]||''}});
+    const keys=readKeys();
+    delete keys[folder.id];
+    saveKeys(keys);
+    current=-1;
+    editor.hidden=true;
+    $('#folder').hidden=true;
+    $('#intro').hidden=$('.foot').hidden=false;
+    $('#win').classList.add('home');
+    await refresh();
+  } catch(error) {
+    button.textContent=error.message;
+  }
+}
+function openReport(folderId, pickIndex){
+  reportTarget={folderId, pickIndex};
+  $('#reportStatus').textContent='';
+  $('#reportBox').showModal();
+}
+$('#cancelReport').onclick=()=>$('#reportBox').close();
+$('#sendReport').onclick=async()=>{
+  try {
+    await api('/api/reports',{method:'POST',body:{folderId:reportTarget.folderId,pickIndex:reportTarget.pickIndex,reason:$('#reportReason').value}});
+    $('#reportStatus').textContent='Report sent. A moderator can hide this for everyone.';
+  } catch(error) {
+    $('#reportStatus').textContent=error.message;
+  }
+};
 $('#art').onclick=()=>$('#shuffle').click();
 $('#shuffle').onclick=()=>showFolder(drawIndex(people.length,current));
 </script>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Random Access moderation</title>
+<style>
+  body{margin:0;font:16px/1.4 "Trebuchet MS",sans-serif;color:#123553;background:#e7f4fb}
+  main{max-width:720px;margin:auto;padding:24px}
+  h1{font-size:28px}
+  label,li{display:block;margin:12px 0}
+  input,button{font:inherit;min-height:44px}
+  input{width:100%;padding:8px}
+  button{border:1px solid #0069a1;border-radius:99px;padding:0 16px;background:#dff6ff;color:#123553}
+  li{background:white;border-radius:12px;padding:12px}
+  .hidden{opacity:.6}
+</style>
+<main>
+  <h1>Moderation inbox</h1>
+  <p>This page is not linked from the desktop. The key stays in this form. It is not saved in the page.</p>
+  <label>Moderator key<input id="key" type="password" autocomplete="off"></label>
+  <button type="button" id="load">Show reports</button>
+  <p id="status" role="status"></p>
+  <ul id="list"></ul>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+async function hide(report, pickIndex){
+  const done = await fetch('/api/moderation/folders/' + report.folder_id + '/hide', {
+    method:'POST',
+    headers:{'Content-Type':'application/json', 'X-Moderator-Token': $('#key').value},
+    body: JSON.stringify(pickIndex === null ? {} : {pickIndex})
+  });
+  const body = await done.json().catch(() => ({}));
+  if(!done.ok){
+    $('#status').textContent = body.error || 'Could not hide it.';
+    return;
+  }
+  await load();
+  $('#status').textContent = 'Hidden for everyone.';
+}
+async function load(){
+  $('#status').textContent = '';
+  $('#list').replaceChildren();
+  const response = await fetch('/api/moderation/reports', {headers:{'X-Moderator-Token': $('#key').value}});
+  const data = await response.json().catch(() => ({}));
+  if(!response.ok){
+    $('#status').textContent = data.error || 'Could not open the inbox.';
+    return;
+  }
+  if(!data.reports.length) $('#status').textContent = 'No open reports.';
+  for(const report of data.reports){
+    const item = document.createElement('li');
+    if(report.hidden) item.className = 'hidden';
+    const text = document.createElement('p');
+    const where = report.pick_index === null ? 'the folder' : 'pick ' + (report.pick_index + 1);
+    text.textContent = report.name + ' · ' + report.reason + ' · ' + where;
+    const hideFolder = document.createElement('button');
+    hideFolder.type = 'button';
+    hideFolder.textContent = report.hidden ? 'Folder already hidden' : 'Hide the folder for everyone';
+    hideFolder.disabled = Boolean(report.hidden);
+    hideFolder.onclick = () => hide(report, null);
+    item.append(text, hideFolder);
+    if (report.pick_index !== null && !report.hidden) {
+      const hidePick = document.createElement('button');
+      hidePick.type = 'button';
+      hidePick.textContent = 'Hide this pick for everyone';
+      hidePick.onclick = () => hide(report, report.pick_index);
+      item.append(hidePick);
+    }
+    $('#list').append(item);
+  }
+}
+$('#load').onclick = load;
+</script>
