@@ -1,0 +1,21 @@
+five sample folders, no creator key in the list
+empty, script link, blocklist, empty port and port 65536 refused
+oversized note refused
+html-looking name, note and bio stored as text
+creator key can edit; a wrong key cannot
+folder survived a server restart
+boolean pick index and plain-text folder body refused
+hiding one pick removed only that pick
+report then hide removed the folder from the shelf
+removing your own folder closes its reports
+the shelf still answers after a folder is removed
+blank name, script link, blocklist and empty port stay on the form
+folder made in one browser showed up in a second, with text escaped
+six folders, equal odds, no self-repeat
+an open tab dropped a hidden pick when the window focused
+an open tab dropped a hidden folder on focus, without a reload
+320, 360 and 390px keep 44px targets, including the report row and Cancel
+a folder saved with the keyboard showed up in the other browser
+removing your folder returns focus to Make a folder and closes the report
+shuffle reloads the shelf, so a hidden folder cannot be drawn again
+Not checked here: Firefox, Safari, a phone touch screen, a screen reader, the operating system’s reduced-motion switch, real pages after a link click, playing every pick, and a public address. This run stayed on this computer.

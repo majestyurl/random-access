@@ -1,12 +1,41 @@
 # Random Access · review guide
 
+## Shared shelf
+
+Run `python3 server.py` and open http://127.0.0.1:8799/. Do not open `index.html` as a file. The shelf is the server.
+
+1. Open the address in two browsers, or one browser and a private window.
+2. In the first, make a folder with three picks. It appears in the second without a reload of the server. If the second page was already open, click back into that window or shuffle. The new folder is there.
+3. Stop the server and start `python3 server.py` again. The folder is still there.
+4. Shuffle. With the five samples plus one saved folder, the console snippet below expects 1,000 from the desk and 1,200 for every other folder, and 0 for the folder already open.
+5. Report the folder or one pick. Open http://127.0.0.1:8799/moderation, paste the key from `data/moderator-token` or `RA_MODERATOR_TOKEN`, and hide that pick or the whole folder. A page that was already open drops the hidden pick or folder when you return to the window, shuffle, or open that folder again. You do not have to reload the address. Removing your own folder also closes its reports, and the keyboard focus lands on Make a folder.
+6. A blank field, `javascript:alert(1)`, `https://malware.test/a`, `https://example.com:`, and `https://example.com:65536/` are refused. The server answers 400 for that last link and keeps running. `https://example.com:443/x` is kept. A name that looks like HTML is shown as text. A report with `pickIndex: true`, or a folder sent as plain text instead of JSON, is refused.
+7. Keyboard: Tab reaches the illustrated folder, Open a random folder, and Make a folder. Saving, shuffling, and opening a pick work from the keyboard.
+8. At 320, 360 and 390px wide the page does not scroll sideways. Buttons on screen, including Report this folder and Cancel in the report box, are at least 44px wide and 44px tall. On a phone width the report buttons sit on their own row under the name, not squeezed beside it.
+
+```js
+{
+  const count = people.length;
+  const steps = count * (count - 1) * 200;
+  const expectDesk = steps / count;
+  const expectOther = steps / (count - 1);
+  for (let i = -1; i < count; i++) {
+    const bins = Array(count).fill(0);
+    for (let n = 0; n < steps; n++) bins[drawIndex(count, i, () => n / steps)]++;
+    console.assert(bins.every((v, k) => v === (i < 0 ? expectDesk : k === i ? 0 : expectOther)));
+  }
+}
+```
+
+# Original review guide
+
 Download **index.html** from this branch and open it in a modern browser with JavaScript enabled. GitHub’s file view shows source. No dependencies or build. For a browser that requires localhost, serve a directory containing just that file with `python3 -m http.server 8786 --bind 127.0.0.1` and visit `http://127.0.0.1:8786/`.
 
 ## File map
 
-- SPEC.md and BUILDER-BRIEF.md hold the original requirements. BRIEF.md summarizes the first slice. They are unchanged on this branch. NOTES.md records design choices and boundaries. DATA_SCHEMA.md describes the browser-only folder record.
+- SPEC.md and BUILDER-BRIEF.md hold the original requirements. BRIEF.md is the shared-shelf note. NOTES.md records design choices and boundaries. DATA_SCHEMA.md describes the server database. The steps under “Original review guide” are the earlier local-only check. On this branch a save goes to the server, and the browser keeps only a private creator key.
 - index.html includes the desktop, styles, inline artwork, dialog, folder editor and logic. Search for `landscape` for the wallpaper, `people` for profiles and picks, `showFolder` for link rendering, `drawIndex` for selection, `room.showModal` for server controls, and `editor.onsubmit` for saving a folder.
-- Each owner has a name, job, bio, ink and tint colors, picture key, caption and picks. Each pick has a title, kind, URL and note. A saved folder uses the same shape, with its look chosen from the five free sample looks. Storage key: `random-access.folders.v1`.
+- Each owner has a name, job, bio, ink and tint colors, picture key, caption and picks. Each pick has a title, kind, URL and note. A saved folder uses the same shape, with its look chosen from the five free sample looks. The shared collection is `data/folders.db`. The browser key `random-access.keys.v1` stores only the creator key for folders made in that browser.
 
 ## Make a folder
 

@@ -1,6 +1,10 @@
-# Random Access
-“Explore the internet through the things strangers love. One shared computer. Open a random folder.”
+# Random Access | Shared shelf
 
-For curious visitors who want a surprising place to land. Build one standalone glass desktop with a folder shuffle, distinct fictional curators, personal annotations, and an optional peek at the server. Everything lives in memory. Open links separately and show where they go.
+“The final product is something that random people online can show up to, build their folders, put it up there, be able to see other people's folders. That's the only reason why I'd be building this.”
 
-Done for review when both briefs remain intact, the prototype works with mouse, keyboard and narrow layouts, each other owner has equal odds, the seven kinds of discoveries are represented and closing the illustrative, inactive support panel preserves the folder. No accounts, submissions, tracking, payments or deployment. See SPEC.md and BUILDER-BRIEF.md for the full scope.
+A visitor opens one address, shuffles folders other people made, and can make their own without an account. The folder is stored on the server, so a second browser sees it. A private key stays in the browser that created it, only so that person can edit or remove it.
+
+- Keep the glass desktop and the folder builder. Picks stay links. No file uploads, messages, accounts, tracking, or payments.
+- A report on a folder or a pick lands in a private inbox. A moderator can hide that pick, or the whole folder, for everyone.
+- Unsafe links and a small blocklist are refused. User text is shown as text.
+- Done when two browsers share one shelf, a restart keeps the folders, the draw stays even, and a hidden folder disappears for both. Not deployed and not merged.
